@@ -5,6 +5,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { formatDuration } from '../utils/formatDuration';
 import { detectResolution } from '../utils/detectResolution';
 import { categorizeVideo } from '../utils/categorizeVideo';
+import { fetchWithRetry } from '../lib/fetchWithRetry';
 
 export function useFetch(currentUser, navigate, { videosRef, historyRef, userProfile, setVideosInDb, setHistoryInDb, shareToDiscover }) {
   const [isFetching, setIsFetching] = useState(false);
@@ -32,18 +33,23 @@ export function useFetch(currentUser, navigate, { videosRef, historyRef, userPro
     const doResolve = async (forceRefresh) => {
       const idToken = await currentUser.getIdToken(forceRefresh);
       const activeApiBase = apiBase || '';
-      return fetch(`${activeApiBase}/api/resolve?url=${encodeURIComponent(url)}&mode=stream`, {
-        signal: controller.signal,
-        headers: { Authorization: `Bearer ${idToken}` }
-      });
+      return fetchWithRetry(
+        (signal) => fetch(`${activeApiBase}/api/resolve?url=${encodeURIComponent(url)}&mode=stream`, {
+          signal,
+          headers: { Authorization: `Bearer ${idToken}` }
+        }),
+        { maxRetries: 3, baseDelay: 800, timeout: 15000, signal: controller.signal }
+      );
     };
 
     try {
+      setFetchStep('Connecting to TeraBridge...');
       let response = await doResolve(false);
 
       // 401 can mean the cached ID token expired (~1h lifetime). Force a
       // refresh once and retry before surfacing an auth error to the user.
       if (response.status === 401) {
+        setFetchStep('Refreshing session...');
         response = await doResolve(true);
       }
 
@@ -56,11 +62,27 @@ export function useFetch(currentUser, navigate, { videosRef, historyRef, userPro
       }
 
       if (!response.ok) {
-        throw new Error(`Server responded with status ${response.status}`);
+        let message = `Server responded with status ${response.status}`;
+        try {
+          const errorData = await response.json();
+          if (errorData?.message || errorData?.error) {
+            message = errorData.message || errorData.error;
+          }
+        } catch {}
+        throw new Error(message);
       }
 
       setFetchStep('Parsing file details...');
-      const data = await response.json();
+      let data;
+      try {
+        data = await response.json();
+      } catch (err) {
+        throw new Error('Invalid response from server. Please try again.');
+      }
+
+      if (!data || !Array.isArray(data.files)) {
+        throw new Error('Unexpected response format from server.');
+      }
 
       const VIDEO_EXTENSIONS = ['.mp4', '.mkv', '.webm', '.avi', '.mov', '.flv', '.wmv', '.m4v', '.3gp', '.mpg', '.mpeg', '.ts', '.m3u8'];
       const videoFiles = (data.files || []).filter(file => {
