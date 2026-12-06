@@ -13,9 +13,7 @@ import {
   Camera,
   X
 } from 'lucide-react';
-import { auth, db } from '../firebase';
-import { updateProfile } from 'firebase/auth';
-import { ref, set, onValue, get, update } from 'firebase/database';
+import { api } from '../lib/api';
 
 const PRESET_AVATARS = [
   { name: 'ice bear', url: 'https://i.pinimg.com/736x/a6/3d/14/a63d14faa4ff5b932100e7625937cf0a.jpg' },
@@ -72,43 +70,16 @@ export default function ProfileView({ videos = [], history = [], currentUser, us
         throw new Error('Please enter a username');
       }
 
-      const activeUser = auth.currentUser || currentUser;
-      if (activeUser) {
-        await updateProfile(activeUser, {
-          displayName: username.trim(),
-          photoURL: avatar.trim()
-        });
-
+      if (currentUser) {
         const updatedProfile = {
           ...profile,
           username: username.trim(),
           avatar: avatar.trim(),
-          email: activeUser.email
+          email: currentUser.email
         };
 
-        await set(ref(db, `users/${activeUser.uid}/profile`), updatedProfile);
+        await api.putProfile(updatedProfile);
         setProfile(updatedProfile);
-
-        // Also update uploader info on all videos in discoverVideos published by this user!
-        try {
-          const discoverRef = ref(db, 'discoverVideos');
-          const discoverSnap = await get(discoverRef);
-          const discoverData = discoverSnap.val();
-          if (discoverData) {
-            const updates = {};
-            Object.entries(discoverData).forEach(([vidId, videoObj]) => {
-              if (videoObj && videoObj.uploader && videoObj.uploader.uid === activeUser.uid) {
-                updates[`discoverVideos/${vidId}/uploader/username`] = username.trim();
-                updates[`discoverVideos/${vidId}/uploader/avatar`] = avatar.trim();
-              }
-            });
-            if (Object.keys(updates).length > 0) {
-              await update(ref(db), updates);
-            }
-          }
-        } catch (syncErr) {
-          console.error("Failed to sync discover videos uploader profile:", syncErr);
-        }
 
         setSaveFeedback(true);
         setTimeout(() => setSaveFeedback(false), 2000);

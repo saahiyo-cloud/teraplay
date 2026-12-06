@@ -5,9 +5,8 @@ import Sidebar from './components/Sidebar';
 import ErrorBoundary from './components/ErrorBoundary';
 import ConfirmDialog from './components/ConfirmDialog';
 import ShareModal from './components/ShareModal';
-import { db } from './firebase';
-import { ref, set } from 'firebase/database';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
+import { api } from './lib/api';
 import { useDocumentMeta } from './hooks/useDocumentMeta';
 import { useProfile } from './hooks/useProfile';
 import { useSettings } from './hooks/useSettings';
@@ -98,6 +97,22 @@ function AppShell() {
     }
   }, [currentUser, location.pathname, navigate]);
 
+  // Warm the lazy Player+hls.js chunk after login so first paste→play isn't
+  // blocked on downloading ~560KB of player code.
+  useEffect(() => {
+    if (!currentUser) return;
+    const idle = window.requestIdleCallback
+      ? window.requestIdleCallback(() => { import('./components/PlayerRouteWrapper'); }, { timeout: 2500 })
+      : window.setTimeout(() => { import('./components/PlayerRouteWrapper'); }, 800);
+    return () => {
+      if (window.cancelIdleCallback && typeof idle === 'number') {
+        try { window.cancelIdleCallback(idle); } catch {}
+      } else {
+        clearTimeout(idle);
+      }
+    };
+  }, [currentUser]);
+
   // Sidebar (local UI state)
   const [sidebarCollapsed, setSidebarCollapsed] = useState(() => {
     return localStorage.getItem('teraplay_sidebar_collapsed') === 'true';
@@ -123,7 +138,7 @@ function AppShell() {
     handleImportVideo, handleToggleFavorite, handleUpdateVideo, handleIncrementVideoViewsAndPlays
   } = useVideos(currentUser);
   const { isFetching, fetchError, fetchStep, handleFetch, setFetchError } = useFetch(
-    currentUser, navigate, { videosRef, historyRef, userProfile, setVideosInDb, setHistoryInDb, shareToDiscover: settings.shareToDiscover !== false }
+    currentUser, navigate, { videosRef, historyRef, userProfile, setVideosInDb, setHistoryInDb, shareToDiscover: settings.shareToDiscover === true }
   );
 
   useDocumentMeta(location, videos, discoverVideos);
@@ -171,7 +186,6 @@ function AppShell() {
     });
 
     if (mutated) {
-      console.log('[App] Syncing public video metadata changes to private library');
       setVideosInDb(synced);
     }
   }, [currentUser, videos, discoverVideos, setVideosInDb]);
@@ -212,6 +226,13 @@ function AppShell() {
 
     setVideosInDb(updatedVideos);
     setHistoryInDb(updatedHistory);
+
+    // Warm the signed HLS manifest before navigation finishes mounting PlayerView.
+    if (video?.videoUrl) {
+      try {
+        fetch(video.videoUrl, { mode: 'cors', credentials: 'omit' }).catch(() => {});
+      } catch { /* ignore */ }
+    }
   };
 
   const handleDeleteVideo = (videoId) => {
@@ -235,16 +256,12 @@ function AppShell() {
           navigate('/', { replace: true });
         }
 
+        setVideosInDb(updatedVideos);
+        setHistoryInDb(updatedHistory);
         if (currentUser) {
-          set(ref(db, `users/${currentUser.uid}/videos`), updatedVideos.length > 0 ? updatedVideos : null)
-            .catch(err => console.error('Failed to delete video from database:', err));
-          set(ref(db, `users/${currentUser.uid}/history`), updatedHistory.length > 0 ? updatedHistory : null)
-            .catch(err => console.error('Failed to delete history from database:', err));
-          set(ref(db, `users/${currentUser.uid}/progress/${videoId}`), null)
-            .catch(err => console.error('Failed to delete progress from database:', err));
-        } else {
-          setVideosInDb(updatedVideos);
-          setHistoryInDb(updatedHistory);
+          api.deleteProgress(videoId).catch((err) =>
+            console.error('Failed to delete progress from database:', err)
+          );
         }
 
         setTimeout(() => {
@@ -286,14 +303,12 @@ function AppShell() {
 
   const onResetData = () => {
     handleResetData(() => {
+      localStorage.removeItem('teraplay_videos');
+      localStorage.removeItem('teraplay_history');
+      setVideosInDb([]);
+      setHistoryInDb([]);
       if (currentUser) {
-        set(ref(db, `users/${currentUser.uid}/videos`), null);
-        set(ref(db, `users/${currentUser.uid}/history`), null);
-      } else {
-        localStorage.removeItem('teraplay_videos');
-        localStorage.removeItem('teraplay_history');
-        setVideosInDb([]);
-        setHistoryInDb([]);
+        api.clearAllProgress().catch((err) => console.error('Failed to clear progress:', err));
       }
     });
   };
@@ -318,6 +333,46 @@ function AppShell() {
         <Suspense fallback={<SuspenseFallback />}>
           <AuthScreen onClose={() => navigate('/')} initialIsSignUp={initialIsSignUp} />
         </Suspense>
+      );
+    }
+    if (location.pathname.startsWith('/player/')) {
+      return (
+        <div className="min-h-screen bg-bg text-fg flex flex-col">
+          <header className="h-16 border-b border-custom-border bg-glass backdrop-blur-2xl px-4 md:px-8 flex items-center justify-between">
+            <Link to="/" className="flex items-center gap-2 font-bold text-base text-fg">
+              <div className="w-7 h-7 bg-accent rounded-lg grid place-items-center text-bg">
+                <Play fill="currentColor" size={12} className="ml-0.5" />
+              </div>
+              <span>TeraPlay</span>
+            </Link>
+            <button
+              onClick={() => navigate('/auth')}
+              className="px-4 py-2 bg-accent text-bg rounded-xl text-xs font-bold hover:opacity-90 cursor-pointer"
+            >
+              Sign In
+            </button>
+          </header>
+          <main className="flex-1 p-4 md:p-8 max-w-[1400px] w-full mx-auto">
+            <Suspense fallback={<SuspenseFallback />}>
+              <Routes>
+                <Route path="/player/:id?" element={
+                  <PlayerRouteWrapper
+                    videos={[]}
+                    discoverVideos={[]}
+                    currentUser={null}
+                    onShareVideo={setShareVideo}
+                    settings={settings}
+                  />
+                } />
+              </Routes>
+            </Suspense>
+          </main>
+          <ShareModal
+            isOpen={!!shareVideo}
+            onClose={() => setShareVideo(null)}
+            video={shareVideo}
+          />
+        </div>
       );
     }
     return (

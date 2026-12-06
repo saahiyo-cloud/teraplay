@@ -6,8 +6,7 @@ import {
   Download, Heart, Share2, Copy, SkipForward,
   HelpCircle, Check, AlertCircle, X, Trash2, ChevronDown
 } from 'lucide-react';
-import { db } from '../firebase';
-import { ref, set, get } from 'firebase/database';
+import { api } from '../lib/api';
 import { useAuth } from '../contexts/AuthContext';
 import {
   DropdownMenu,
@@ -16,44 +15,152 @@ import {
   DropdownMenuItem
 } from "@/components/ui/dropdown-menu";
 
+// Only rewrite TeraBridge/API hosts — never CDN edges (freeterabox, etc.).
+// With REDIRECT_SEGMENTS=true the playlist keeps CDN segment URLs; rewriting
+// those onto ship.biz.id produces 404s and breaks playback.
+const API_HOST_REWRITES = new Set([
+  'api.tera-peek.in',
+  'tera-peek.in',
+  'localhost',
+  '127.0.0.1',
+]);
+
+function shouldRewriteToApiBase(hostname, apiBaseHost) {
+  if (!hostname) return true; // relative
+  const host = hostname.toLowerCase();
+  if (apiBaseHost && host === apiBaseHost.toLowerCase()) return false;
+  if (API_HOST_REWRITES.has(host)) return true;
+  if (host.endsWith('.tera-peek.in')) return true;
+  if (/^\d{1,3}(\.\d{1,3}){3}$/.test(host)) return true; // bare IP / old VPS binds
+  return false;
+}
+
+function rewriteApiUrl(rawUrl, apiBase) {
+  if (!rawUrl || !apiBase) return rawUrl;
+  try {
+    const apiBaseUrl = new URL(apiBase);
+    let urlObj;
+    let wasRelative = false;
+    try {
+      urlObj = new URL(rawUrl);
+    } catch {
+      // Root-relative playlist/segment paths from TeraBridge
+      urlObj = new URL(rawUrl, apiBase);
+      wasRelative = true;
+    }
+    if (!shouldRewriteToApiBase(urlObj.hostname, apiBaseUrl.hostname)) {
+      // Always hand HLS.js an absolute URL (relative would hit the SPA origin)
+      return wasRelative ? urlObj.toString() : rawUrl;
+    }
+    urlObj.protocol = apiBaseUrl.protocol;
+    urlObj.host = apiBaseUrl.host;
+    return urlObj.toString();
+  } catch {
+    return rawUrl;
+  }
+}
+
 class CustomLoader extends Hls.DefaultConfig.loader {
   constructor(config) {
     super(config);
     this.apiBase = config.apiBase || '';
+    this.onTranscoding = typeof config.onTranscoding === 'function' ? config.onTranscoding : null;
   }
 
   load(context, config, callbacks) {
-    console.log("CustomLoader.load requested URL:", context.url);
     if (context.url) {
-      try {
-        let urlObj;
-        try {
-          urlObj = new URL(context.url);
-        } catch {
-          urlObj = new URL(context.url, this.apiBase);
-        }
-
-        // Rewrite to use the configured API_BASE protocol and host
-        const apiBaseUrl = new URL(this.apiBase);
-        urlObj.protocol = apiBaseUrl.protocol;
-        urlObj.host = apiBaseUrl.host;
-
-        const oldUrl = context.url;
-        context.url = urlObj.toString();
-        if (oldUrl !== context.url) {
-          console.log("CustomLoader.load modified URL to:", context.url);
-        }
-      } catch (e) {
-        console.error("Error customizing HLS request URL:", e);
-      }
+      context.url = rewriteApiUrl(context.url, this.apiBase);
     }
+    const onSuccess = callbacks.onSuccess;
+    const onError = callbacks.onError;
+    callbacks.onSuccess = (response, stats, ctx, networkDetails) => {
+      // Manifest 202 JSON ({status:"transcoding"}) arrives as text — surface it.
+      try {
+        const raw = response?.data;
+        if (typeof raw === 'string' && raw.includes('"transcoding"') && !raw.includes('#EXTM3U')) {
+          const parsed = JSON.parse(raw);
+          if (parsed?.status === 'transcoding' && this.onTranscoding) {
+            this.onTranscoding(parsed);
+            return;
+          }
+        }
+      } catch { /* not JSON — normal m3u8 */ }
+      onSuccess(response, stats, ctx, networkDetails);
+    };
+    callbacks.onError = (error, ctx, networkDetails) => {
+      const status = error?.response?.code || networkDetails?.status || 0;
+      if (status === 202 && this.onTranscoding) {
+        this.onTranscoding({ status: 'transcoding' });
+        return;
+      }
+      onError(error, ctx, networkDetails);
+    };
     super.load(context, config, callbacks);
   }
 }
 
-export default function PlayerView({ video, relatedVideos, onVideoSelect, onBack, onToggleFavorite, onStartDownload, onUpdateVideo, onIncrementViewsAndPlays, currentUser, onDeleteVideo, onShareVideo, settings = { autoplay: true, rememberProgress: true, resolution: 'auto' } }) {
+const HLS_DEBUG = false;
+const hlsLog = (...args) => { if (HLS_DEBUG) console.log(...args); };
+
+function isSignedUrlExpired(rawUrl) {
+  if (!rawUrl) return false;
+  try {
+    const exp = Number(new URL(rawUrl, 'http://localhost').searchParams.get('exp'));
+    if (!exp) return false;
+    return Date.now() / 1000 >= exp - 60;
+  } catch {
+    return false;
+  }
+}
+
+export default function PlayerView({ video, relatedVideos, onVideoSelect, onBack, onToggleFavorite, onUpdateVideo, onIncrementViewsAndPlays, currentUser, onDeleteVideo, onShareVideo, settings = { autoplay: true, rememberProgress: true, resolution: 'auto' } }) {
   const { apiBase } = useAuth();
   const activeApiBase = apiBase || '';
+  const apiBaseRef = useRef(activeApiBase);
+  apiBaseRef.current = activeApiBase;
+  const settingsRef = useRef(settings);
+  settingsRef.current = settings;
+
+  const [streamOverride, setStreamOverride] = useState(null);
+  const reResolvedForIdRef = useRef(null);
+  const activeVideoUrl = (streamOverride?.id === video.id ? streamOverride.videoUrl : null) ?? video.videoUrl;
+  const activeDownloadUrl = (streamOverride?.id === video.id ? streamOverride.downloadUrl : null) ?? video.downloadUrl;
+
+  const refreshStreamUrls = useCallback(async () => {
+    if (!video.originalUrl && currentUser) return false;
+    try {
+      let fresh = null;
+      if (currentUser && video.originalUrl) {
+        const data = await api.resolveMedia(video.originalUrl, 'stream');
+        const match = (data?.files || []).find(
+          (f) => String(f.fs_id) === String(video.id) || f.filename === video.title
+        ) || (data?.files || []).find((f) => !f.is_directory);
+        if (match) {
+          fresh = {
+            videoUrl: match.stream_url || video.videoUrl,
+            downloadUrl: match.dlink || video.downloadUrl,
+          };
+        }
+      } else if (!currentUser && video.id) {
+        const shared = await api.getShare(video.id);
+        if (shared?.videoUrl || shared?.downloadUrl) {
+          fresh = {
+            videoUrl: shared.videoUrl || video.videoUrl,
+            downloadUrl: shared.downloadUrl || video.downloadUrl,
+          };
+        }
+      }
+      if (!fresh) return false;
+      setStreamOverride({ id: video.id, ...fresh });
+      if (onUpdateVideo && currentUser) {
+        onUpdateVideo({ ...video, ...fresh });
+      }
+      return true;
+    } catch (err) {
+      console.warn('[PlayerView] Failed to refresh stream URLs:', err);
+      return false;
+    }
+  }, [video, currentUser, onUpdateVideo]);
 
   const videoRef = useRef(null);
   const containerRef = useRef(null);
@@ -140,14 +247,28 @@ export default function PlayerView({ video, relatedVideos, onVideoSelect, onBack
     playTrackedRef.current = false;
   }, [video.id]);
 
-  // HLS fallback state
-  const isUsingFallback = false;
-  const hasHlsFailed = false;
+  // When TeraBox serves fMP4 chunks disguised as HLS .ts, fall back to progressive MP4.
+  const [isUsingFallback, setIsUsingFallback] = useState(false);
+  // Resolved CDN URL for progressive fallback (skip ship 307 hop).
+  const [fallbackSrc, setFallbackSrc] = useState(null);
+  // Bump to remount <video> after HLS→progressive so MSE state cannot wedge loads.
+  const [mediaEpoch, setMediaEpoch] = useState(0);
+  const [retryKey, setRetryKey] = useState(0);
+  // Keep trying play() until it sticks (src swap / progress seek abort the first attempt).
+  const wantAutoplayRef = useRef(true);
+  const mutedAutoplayToastRef = useRef(false);
+  const progressRestoredRef = useRef(false);
+  const pendingSeekRef = useRef(0);
+  const fallbackLockRef = useRef(false);
+  const fallbackAppliedRef = useRef(false);
+  const mediaRecoveriesRef = useRef(0);
+  const [isTranscoding, setIsTranscoding] = useState(false);
   
   const controlsTimeoutRef = useRef(null);
   const actionTimeoutRef = useRef(null);
   const skipFeedbackTimeoutRef = useRef(null);
   const hlsRef = useRef(null);
+  const showToastRef = useRef(null);
 
   // Refs for keyboard handler — always point to the latest stable callback.
   const handlePlayPauseRef = useRef(null);
@@ -168,11 +289,10 @@ export default function PlayerView({ video, relatedVideos, onVideoSelect, onBack
     }
 
     if (currentUser) {
-      const progressPath = `users/${currentUser.uid}/progress/${video.id}`;
       if (time > 5 && time < duration * 0.95) {
-        set(ref(db, progressPath), time);
+        api.putProgress(video.id, time).catch(() => {});
       } else if (time >= duration * 0.95 || time <= 0) {
-        set(ref(db, progressPath), null);
+        api.deleteProgress(video.id).catch(() => {});
       }
     } else {
       if (time > 5 && time < duration * 0.95) {
@@ -192,7 +312,30 @@ export default function PlayerView({ video, relatedVideos, onVideoSelect, onBack
     setIsInitialLoading(true);
     setActiveResolution('');
     setVideoError(null);
+    setIsUsingFallback(false);
+    setFallbackSrc(null);
+    setMediaEpoch(0);
+    setIsTranscoding(false);
+    progressRestoredRef.current = false;
+    pendingSeekRef.current = 0;
+    mediaRecoveriesRef.current = 0;
+    wantAutoplayRef.current = true;
+    if (reResolvedForIdRef.current !== video.id) {
+      setStreamOverride(null);
+    }
+    if (isSignedUrlExpired(video.videoUrl) && reResolvedForIdRef.current !== video.id) {
+      reResolvedForIdRef.current = video.id;
+      refreshStreamUrls();
+    }
   }, [video.id]);
+
+  // Reset fallback lock during render when video id changes (Strict Mode safe).
+  const fallbackLockVideoRef = useRef(video.id);
+  if (fallbackLockVideoRef.current !== video.id) {
+    fallbackLockVideoRef.current = video.id;
+    fallbackLockRef.current = false;
+    fallbackAppliedRef.current = false;
+  }
 
   // Toast helper
   const showToast = useCallback((message, type = 'success') => {
@@ -202,6 +345,27 @@ export default function PlayerView({ video, relatedVideos, onVideoSelect, onBack
       setToasts(prev => prev.filter(t => t.id !== id));
     }, 2800);
   }, []);
+  showToastRef.current = showToast;
+
+  // Prefetch the next related manifest so the following play is warm.
+  useEffect(() => {
+    if (!relatedVideos?.length || !activeApiBase) return;
+    const next = relatedVideos.find(
+      (v) => v && v.id !== video.id && v.videoUrl && !v.is_directory
+    );
+    if (!next?.videoUrl) return;
+    const ac = new AbortController();
+    const timer = setTimeout(() => {
+      try {
+        const url = rewriteApiUrl(next.videoUrl, activeApiBase);
+        fetch(url, { signal: ac.signal, mode: 'cors', credentials: 'omit' }).catch(() => {});
+      } catch { /* ignore */ }
+    }, 2500);
+    return () => {
+      clearTimeout(timer);
+      ac.abort();
+    };
+  }, [video.id, relatedVideos, activeApiBase]);
 
   // Sync fullscreen state from browser events (handles Esc key exit)
   useEffect(() => {
@@ -214,31 +378,21 @@ export default function PlayerView({ video, relatedVideos, onVideoSelect, onBack
 
   // Measure latency (ping) to the API gateway in the background
   useEffect(() => {
+    if (!activeApiBase) return undefined;
     let active = true;
     const measurePing = async () => {
       const start = performance.now();
       try {
-        await fetch(`${activeApiBase}/`, { method: 'HEAD', cache: 'no-store' });
-        const end = performance.now();
-        if (active) {
-          setPing(Math.round(end - start));
-        }
-      } catch (e) {
-        try {
-          await fetch(`${activeApiBase}/`, { cache: 'no-store' });
-          const end = performance.now();
-          if (active) {
-            setPing(Math.round(end - start));
-          }
-        } catch (err) {
-          if (active) setPing(-1); // server is offline or unreachable
-        }
+        // Use GET /healthz — root HEAD returns 405 on TeraBridge
+        await fetch(`${activeApiBase}/healthz`, { cache: 'no-store' });
+        if (active) setPing(Math.round(performance.now() - start));
+      } catch {
+        if (active) setPing(-1);
       }
     };
 
     measurePing();
-    const interval = setInterval(measurePing, 30000); // Check latency every 30s
-
+    const interval = setInterval(measurePing, 30000);
     return () => {
       active = false;
       clearInterval(interval);
@@ -315,42 +469,177 @@ export default function PlayerView({ video, relatedVideos, onVideoSelect, onBack
     if (!videoElement) return;
 
     let hls = null;
+    let abrUnlockTimer = null;
+    let bufferedForAbr = 0;
+    let disposed = false;
+    wantAutoplayRef.current = true;
+    mutedAutoplayToastRef.current = false;
     setIsPlaying(false);
     setIsInitialLoading(true);
 
-    if (video.videoUrl) {
+    let fallbackStarted = false;
+    let transcodePollTimer = null;
+    let transcodeAttempts = 0;
+
+    const playSafe = (el) => {
+      if (!el || !el.isConnected || disposed || fallbackStarted || !wantAutoplayRef.current) {
+        return Promise.resolve();
+      }
+      return el.play()
+        .then(() => {
+          if (disposed || fallbackStarted) return;
+          setIsPlaying(true);
+          setIsInitialLoading(false);
+        })
+        .catch(async (err) => {
+          if (disposed || fallbackStarted || !wantAutoplayRef.current) return;
+          // Source swap / seek aborts play() — retry once media settles.
+          if (err?.name === 'AbortError') {
+            await new Promise((r) => setTimeout(r, 80));
+            if (disposed || fallbackStarted || !wantAutoplayRef.current || !el.isConnected || !el.paused) return;
+            return playSafe(el);
+          }
+          // Browser blocked unmuted autoplay (gesture expired after async HLS load).
+          if (err?.name === 'NotAllowedError') {
+            el.muted = true;
+            setIsMuted(true);
+            if (!mutedAutoplayToastRef.current) {
+              mutedAutoplayToastRef.current = true;
+              showToastRef.current?.('Playing muted — click unmute for sound', 'info');
+            }
+            try {
+              await el.play();
+              if (!disposed) {
+                setIsPlaying(true);
+                setIsInitialLoading(false);
+              }
+            } catch (mutedErr) {
+              if (mutedErr?.name !== 'AbortError') {
+                hlsLog('Auto-play blocked: ', mutedErr);
+              }
+            }
+            return;
+          }
+          hlsLog('Auto-play blocked: ', err);
+        });
+    };
+
+    const resumeIfWanted = () => {
+      if (!disposed && !fallbackStarted && wantAutoplayRef.current && videoElement.paused) {
+        playSafe(videoElement);
+      }
+    };
+    videoElement.addEventListener('canplay', resumeIfWanted);
+    videoElement.addEventListener('seeked', resumeIfWanted);
+    videoElement.addEventListener('loadeddata', resumeIfWanted);
+
+    const playDirect = (reason) => {
+      const direct = activeDownloadUrl;
+      if (fallbackLockRef.current || fallbackStarted) return;
+      fallbackLockRef.current = true;
+      fallbackStarted = true;
+      console.warn('[PlayerView] Falling back to direct MP4:', reason, direct);
+      if (abrUnlockTimer) {
+        clearTimeout(abrUnlockTimer);
+        abrUnlockTimer = null;
+      }
+      if (hls) {
+        try { hls.destroy(); } catch {}
+        hls = null;
+        hlsRef.current = null;
+      }
+      if (!direct) {
+        setIsUsingFallback(true);
+        setVideoError('Stream format is not playable and no direct download link is available.');
+        setIsInitialLoading(false);
+        return;
+      }
+      // Use ship /api/download (proxied with TeraBox cookies). Resolving to the
+      // raw freeterabox CDN URL fails with 403 / MEDIA_ERR_SRC_NOT_SUPPORTED
+      // because the browser has no upstream cookies.
+      const proxied = rewriteApiUrl(direct, apiBaseRef.current);
+      setIsInitialLoading(true);
+      if (fallbackAppliedRef.current) return;
+      fallbackAppliedRef.current = true;
+      setFallbackSrc(proxied);
+      setIsUsingFallback(true);
+      setMediaEpoch((n) => (n > 0 ? n : 1));
+    };
+
+    if (activeVideoUrl) {
       if (Hls.isSupported()) {
+        const apiBaseNow = apiBaseRef.current;
+        // Prefer starting near a saved resume point so ABR fills the right window.
+        const resumeHint = pendingSeekRef.current > 5 ? Math.max(0, pendingSeekRef.current - 2) : 0;
+        const scheduleTranscodePoll = () => {
+          if (disposed || fallbackStarted) return;
+          setIsTranscoding(true);
+          setIsInitialLoading(true);
+          if (transcodePollTimer) clearTimeout(transcodePollTimer);
+          const delay = Math.min(8000, 1500 + transcodeAttempts * 1000);
+          transcodeAttempts += 1;
+          if (transcodeAttempts > 24) {
+            setIsTranscoding(false);
+            if (activeDownloadUrl) playDirect('transcoding timed out');
+            else setVideoError('Stream is still preparing. Try again shortly.');
+            return;
+          }
+          transcodePollTimer = setTimeout(() => {
+            if (disposed || !hls) return;
+            try {
+              hls.loadSource(rewriteApiUrl(activeVideoUrl, apiBaseRef.current));
+            } catch (e) {
+              console.warn('[PlayerView] Transcode remanifest failed:', e);
+            }
+          }, delay);
+        };
+
         hls = new Hls({
-          maxMaxBufferLength: 60,        // Allow larger buffer for smooth quality transitions
-          maxBufferLength: 30,           // Target 30s of buffer ahead
-          maxBufferSize: 60 * 1000 * 1000, // 60MB max buffer size
-          maxBufferHole: 0.5,            // Tolerate 0.5s gaps in buffer
+          maxMaxBufferLength: 60,
+          maxBufferLength: 30,
+          maxBufferSize: 60 * 1000 * 1000,
+          maxBufferHole: 0.5,
+          // Server now rewrites EXT-X-MAP — worker mode is safe again.
           enableWorker: true,
           lowLatencyMode: false,
-          startLevel: -1,                // Auto-select initial quality
-          abrEwmaDefaultEstimate: 1000000, // 1Mbps initial bandwidth estimate
-          abrBandWidthUpFactor: 0.7,     // Conservative upswitch (70% confidence)
-          abrBandWidthFactor: 0.95,      // Aggressive downswitch (keep playback smooth)
-          manifestLoadingTimeOut: 5000,     // Abort & retry if manifest takes > 5s (instead of 10s/20s)
-          manifestLoadingMaxRetry: 4,       // Allow up to 4 retries for robustness
-          manifestLoadingRetryDelay: 500,   // Delay only 500ms between retries (instead of 1000ms)
-          levelLoadingTimeOut: 5000,        // Abort & retry if level loading takes > 5s
+          startLevel: 0,
+          startPosition: resumeHint > 0 ? resumeHint : -1,
+          abrEwmaDefaultEstimate: 800000,
+          abrBandWidthUpFactor: 0.55,
+          abrBandWidthFactor: 0.9,
+          testBandwidth: false,
+          manifestLoadingTimeOut: 5000,
+          manifestLoadingMaxRetry: 4,
+          manifestLoadingRetryDelay: 500,
+          levelLoadingTimeOut: 5000,
           levelLoadingMaxRetry: 4,
           levelLoadingRetryDelay: 500,
-          fragLoadingTimeOut: 3500,         // Abort & retry if video segment takes > 3.5s (faster fallback)
+          fragLoadingTimeOut: 3500,
           fragLoadingMaxRetry: 6,
           fragLoadingRetryDelay: 500,
           loader: CustomLoader,
           fLoader: CustomLoader,
           pLoader: CustomLoader,
-          apiBase: activeApiBase
+          apiBase: apiBaseNow,
+          onTranscoding: () => scheduleTranscodePoll(),
         });
-        hls.loadSource(video.videoUrl);
+        hls.loadSource(rewriteApiUrl(activeVideoUrl, apiBaseNow));
         hls.attachMedia(videoElement);
         hlsRef.current = hls;
 
-        hls.on(Hls.Events.MANIFEST_PARSED, (event, data) => {
-          console.log("[PlayerView][HLS] MANIFEST_PARSED event. Raw HLS levels:", hls.levels);
+        const unlockAbr = () => {
+          if (!hls) return;
+          const savedRes = (settings.resolution || 'auto').toLowerCase();
+          if (savedRes !== 'auto') return;
+          if (hls.autoLevelEnabled) return;
+          hls.currentLevel = -1;
+          hlsLog('[PlayerView][HLS] ABR unlocked after stable start');
+        };
+
+        hls.on(Hls.Events.MANIFEST_PARSED, () => {
+          hlsLog("[PlayerView][HLS] MANIFEST_PARSED levels:", hls.levels?.length);
+          setIsTranscoding(false);
+          transcodeAttempts = 0;
           const levels = hls.levels.map((level, index) => {
             let name = level.name;
             if (!name || /^level\s+\d+$/i.test(name.trim())) {
@@ -369,7 +658,6 @@ export default function PlayerView({ video, relatedVideos, onVideoSelect, onBack
             return { id: index, name };
           });
           
-          // Deduplicate levels by name, avoiding duplicates of "Auto" or identical resolution labels
           const seen = new Set();
           const uniqueQualities = [];
           
@@ -383,43 +671,42 @@ export default function PlayerView({ video, relatedVideos, onVideoSelect, onBack
             }
           });
           
-          console.log("[PlayerView][HLS] Mapped qualities list (deduplicated):", uniqueQualities);
           setQualities(uniqueQualities);
           setCurrentResolution("Auto");
           
           const activeLvlName = levels[hls.currentLevel]?.name || levels[0]?.name || '';
           setActiveResolution(activeLvlName);
 
-          // ── Apply saved resolution preference (smooth, no buffer flush) ──
           const savedRes = settings.resolution || 'auto';
           const resHeightMap = { '4k': 2160, '1080p': 1080, '720p': 720, '480p': 480 };
           const targetHeight = resHeightMap[savedRes];
           if (targetHeight) {
             const matchIdx = hls.levels.findIndex(l => l.height && Math.abs(l.height - targetHeight) < targetHeight * 0.25);
             if (matchIdx >= 0) {
-              // Use nextLoadLevel to avoid buffer flush on initial load
-              hls.nextLoadLevel = matchIdx;
+              hls.currentLevel = matchIdx;
               const matched = hls.levels[matchIdx];
               const mName = matched.name || `${matched.height}p`;
               setCurrentResolution(mName);
               setActiveResolution(mName);
+            } else {
+              hls.currentLevel = 0;
+              abrUnlockTimer = setTimeout(unlockAbr, 5000);
             }
+          } else {
+            hls.currentLevel = 0;
+            abrUnlockTimer = setTimeout(unlockAbr, 5000);
           }
           
-          videoElement.play()
-            .then(() => setIsPlaying(true))
-            .catch(err => console.log("Auto-play blocked: ", err));
+          playSafe(videoElement);
         });
 
-        // ── LEVEL_SWITCHING: fires BEFORE the switch happens (new segments being fetched) ──
         hls.on(Hls.Events.LEVEL_SWITCHING, (event, data) => {
-          console.log("[PlayerView][HLS] LEVEL_SWITCHING to level:", data.level);
+          hlsLog("[PlayerView][HLS] LEVEL_SWITCHING to level:", data.level);
           qualitySwitchingRef.current = true;
         });
 
-        // ── LEVEL_SWITCHED: fires AFTER the switch is complete ──
         hls.on(Hls.Events.LEVEL_SWITCHED, (event, data) => {
-          console.log("[PlayerView][HLS] LEVEL_SWITCHED event. Level Index:", data.level);
+          hlsLog("[PlayerView][HLS] LEVEL_SWITCHED event. Level Index:", data.level);
           const currentLevel = hls.levels[data.level];
           if (currentLevel) {
             let name = currentLevel.name;
@@ -436,7 +723,6 @@ export default function PlayerView({ video, relatedVideos, onVideoSelect, onBack
                 name = name || `Level ${data.level}`;
               }
             }
-            console.log("[PlayerView][HLS] Active resolution switched to:", name);
             setActiveResolution(name);
             if (hls.autoLevelEnabled) {
               setBufferingResolution(name);
@@ -444,11 +730,11 @@ export default function PlayerView({ video, relatedVideos, onVideoSelect, onBack
           }
         });
 
-        // ── FRAG_BUFFERED: new-quality segment is in the buffer, transition is done ──
         hls.on(Hls.Events.FRAG_BUFFERED, () => {
+          bufferedForAbr += 1;
+          if (bufferedForAbr >= 2) unlockAbr();
           if (qualitySwitchingRef.current) {
             qualitySwitchingRef.current = false;
-            // Clear any pending buffer debounce and dismiss the overlay immediately
             if (bufferDebounceRef.current) {
               clearTimeout(bufferDebounceRef.current);
               bufferDebounceRef.current = null;
@@ -458,58 +744,175 @@ export default function PlayerView({ video, relatedVideos, onVideoSelect, onBack
         });
 
         hls.on(Hls.Events.ERROR, (event, data) => {
-          // Non-fatal errors during quality switching are expected — suppress them
+          const parseFail =
+            data.details === Hls.ErrorDetails.FRAG_PARSING_ERROR ||
+            data.details === Hls.ErrorDetails.BUFFER_APPEND_ERROR;
+
+          // Prefer short media recovery, then progressive. Some TeraBox ladders
+          // are independent AV1 fMP4 chunks that MSE/HLS.js cannot demux.
+          if (parseFail && video.downloadUrl && !fallbackStarted) {
+            if (!data.fatal && mediaRecoveriesRef.current < 2 && hls) {
+              mediaRecoveriesRef.current += 1;
+              try { hls.recoverMediaError(); } catch {}
+              return;
+            }
+            playDirect(`HLS ${data.details}`);
+            return;
+          }
+
           if (!data.fatal) {
             if (qualitySwitchingRef.current) {
-              console.log("[PlayerView][HLS] Non-fatal error during quality switch (suppressed):", data.details);
+              hlsLog("[PlayerView][HLS] Non-fatal error during quality switch (suppressed):", data.details);
               return;
             }
             return;
           }
           switch (data.type) {
-            case Hls.ErrorTypes.NETWORK_ERROR:
-              console.warn("HLS fatal network error, trying to recover...", data);
-              hls.startLoad();
+            case Hls.ErrorTypes.NETWORK_ERROR: {
+              const code = data.response?.code || data.response?.status || 0;
+              if (code === 202) {
+                scheduleTranscodePoll();
+                break;
+              }
+              if ((code === 401 || code === 403 || code === 410) && reResolvedForIdRef.current !== video.id) {
+                reResolvedForIdRef.current = video.id;
+                refreshStreamUrls().then((ok) => {
+                  if (!ok && activeDownloadUrl) playDirect(`HLS ${code}`);
+                });
+                break;
+              }
+              // Back off; prefer lowest tier before another storm.
+              try { hls.nextLoadLevel = 0; } catch {}
+              const delay = code === 429 ? 2500 : Math.min(4000, 400 * (1 + mediaRecoveriesRef.current));
+              console.warn("HLS fatal network error, recovering in", delay, "ms:", data.details, code || '');
+              setTimeout(() => {
+                try { hls.startLoad(); } catch {}
+              }, delay);
               break;
+            }
             case Hls.ErrorTypes.MEDIA_ERROR:
-              console.warn("HLS fatal media error, recovering...", data);
-              hls.recoverMediaError();
+              qualitySwitchingRef.current = false;
+              if (mediaRecoveriesRef.current < 2) {
+                mediaRecoveriesRef.current += 1;
+                console.warn("HLS fatal media error — recoverMediaError attempt", mediaRecoveriesRef.current, data.details);
+                try { hls.recoverMediaError(); } catch {}
+                break;
+              }
+              console.warn("HLS fatal media error — falling back to direct MP4", data.details);
+              playDirect('fatal MEDIA_ERROR after recover');
               break;
             default:
-              console.error("HLS fatal unrecoverable error:", data);
+              console.error("HLS fatal unrecoverable error:", data.details || data);
               qualitySwitchingRef.current = false;
-              setVideoError("HLS playback failed. The proxy server returned an error.");
+              if (video.downloadUrl) {
+                playDirect('fatal HLS error');
+              } else {
+                setVideoError("HLS playback failed. The proxy server returned an error.");
+              }
               break;
           }
         });
       } else if (videoElement.canPlayType('application/vnd.apple.mpegurl')) {
-        // Native support (Safari / iOS)
-        videoElement.src = video.videoUrl;
+        // Native Safari / iOS — rely on server EXT-X-MAP rewrite.
+        videoElement.setAttribute('playsinline', 'true');
+        videoElement.src = rewriteApiUrl(activeVideoUrl, apiBaseRef.current);
         videoElement.load();
-        videoElement.play()
-          .then(() => setIsPlaying(true))
-          .catch(err => console.log("Native auto-play blocked: ", err));
+        playSafe(videoElement);
       }
+    } else if (activeDownloadUrl) {
+      playDirect('no HLS url');
     }
 
     setCurrentTime(0);
 
     return () => {
-      // ── Save playback position before cleanup ──
-      if (videoElement && settings.rememberProgress) {
+      disposed = true;
+      if (!fallbackAppliedRef.current) fallbackLockRef.current = false;
+      wantAutoplayRef.current = false;
+      videoElement.removeEventListener('canplay', resumeIfWanted);
+      videoElement.removeEventListener('seeked', resumeIfWanted);
+      videoElement.removeEventListener('loadeddata', resumeIfWanted);
+      if (videoElement && settingsRef.current?.rememberProgress) {
         saveProgress(videoElement.currentTime, videoElement.duration);
       }
+      if (abrUnlockTimer) clearTimeout(abrUnlockTimer);
+      if (transcodePollTimer) clearTimeout(transcodePollTimer);
       if (hls) {
         hls.destroy();
         hlsRef.current = null;
       }
-      // Clear any pending buffer debounce timer
       if (bufferDebounceRef.current) {
         clearTimeout(bufferDebounceRef.current);
         bufferDebounceRef.current = null;
       }
     };
-  }, [video.videoUrl, video.id]);
+    // apiBase is read via ref — remounting on apiBase change aborts in-flight manifest/play.
+  }, [activeVideoUrl, activeDownloadUrl, video.id, retryKey]);
+
+  // Progressive MP4 fallback: remounted <video> + React `src`.
+  // Do NOT call load() here — it aborts the browser's in-flight download
+  // (net::ERR_ABORTED) and leaves the element stuck at readyState 0.
+  useEffect(() => {
+    if (!isUsingFallback) return undefined;
+    const direct = activeDownloadUrl || activeVideoUrl;
+    if (!direct) return undefined;
+    const el = videoRef.current;
+    if (!el) return undefined;
+
+    let cancelled = false;
+    wantAutoplayRef.current = true;
+    el.volume = volumeRef.current;
+    el.muted = isMutedRef.current;
+
+    const tryPlay = () => {
+      if (cancelled || !wantAutoplayRef.current || !el.isConnected) return;
+      if (el.readyState < 2) return;
+      if (!el.paused && el.readyState >= 2) {
+        setIsPlaying(true);
+        setIsInitialLoading(false);
+        return;
+      }
+      el.play()
+        .then(() => {
+          if (cancelled) return;
+          setIsPlaying(true);
+          setIsInitialLoading(false);
+        })
+        .catch(async (err) => {
+          if (cancelled || !wantAutoplayRef.current) return;
+          if (err?.name === 'AbortError') return;
+          if (err?.name === 'NotAllowedError') {
+            el.muted = true;
+            setIsMuted(true);
+            if (!mutedAutoplayToastRef.current) {
+              mutedAutoplayToastRef.current = true;
+              showToastRef.current?.('Playing muted — click unmute for sound', 'info');
+            }
+            try {
+              await el.play();
+              if (!cancelled) {
+                setIsPlaying(true);
+                setIsInitialLoading(false);
+              }
+            } catch {
+              /* user must tap play */
+            }
+          }
+        });
+    };
+
+    el.addEventListener('canplay', tryPlay);
+    el.addEventListener('loadeddata', tryPlay);
+    el.addEventListener('seeked', tryPlay);
+    if (el.readyState >= 2) tryPlay();
+
+    return () => {
+      cancelled = true;
+      el.removeEventListener('canplay', tryPlay);
+      el.removeEventListener('loadeddata', tryPlay);
+      el.removeEventListener('seeked', tryPlay);
+    };
+  }, [isUsingFallback, video.id, video.downloadUrl, video.videoUrl]);
 
   const resetControlsTimer = () => {
     setShowControls(true);
@@ -532,13 +935,16 @@ export default function PlayerView({ video, relatedVideos, onVideoSelect, onBack
   const handlePlayPause = () => {
     if (!videoRef.current) return;
     if (isPlaying) {
+      wantAutoplayRef.current = false;
       videoRef.current.pause();
       setIsPlaying(false);
       triggerClickAction('pause');
       saveProgress(videoRef.current.currentTime, videoRef.current.duration);
     } else {
-      videoRef.current.play();
-      setIsPlaying(true);
+      wantAutoplayRef.current = true;
+      videoRef.current.play()
+        .then(() => setIsPlaying(true))
+        .catch(() => setIsPlaying(false));
       triggerClickAction('play');
     }
     resetControlsTimer();
@@ -588,14 +994,14 @@ export default function PlayerView({ video, relatedVideos, onVideoSelect, onBack
   const handleDurationChange = () => {
     if (videoRef.current) {
       const dur = videoRef.current.duration;
-      console.log("[PlayerView] durationchange event fired. duration:", dur);
+      hlsLog("[PlayerView] durationchange event fired. duration:", dur);
       if (dur && !isNaN(dur) && dur > 0 && dur !== Infinity) {
         setDuration(dur);
         if (onUpdateVideo) {
           const formatted = formatTime(dur);
-          console.log("[PlayerView] Formatted duration:", formatted, "current video duration:", video.duration);
+          hlsLog("[PlayerView] Formatted duration:", formatted, "current video duration:", video.duration);
           if (video.duration !== formatted) {
-            console.log("[PlayerView] Triggering onUpdateVideo with duration:", formatted);
+            hlsLog("[PlayerView] Triggering onUpdateVideo with duration:", formatted);
             onUpdateVideo({
               ...video,
               duration: formatted
@@ -611,14 +1017,14 @@ export default function PlayerView({ video, relatedVideos, onVideoSelect, onBack
       // Restore playback rate
       videoRef.current.playbackRate = playbackRate;
       const dur = videoRef.current.duration;
-      console.log("[PlayerView] loadedmetadata event fired. duration:", dur);
+      hlsLog("[PlayerView] loadedmetadata event fired. duration:", dur);
       if (dur && !isNaN(dur) && dur > 0 && dur !== Infinity) {
         setDuration(dur);
         if (onUpdateVideo) {
           const formatted = formatTime(dur);
-          console.log("[PlayerView] Formatted loaded duration:", formatted, "current video duration:", video.duration);
+          hlsLog("[PlayerView] Formatted loaded duration:", formatted, "current video duration:", video.duration);
           if (video.duration !== formatted) {
-            console.log("[PlayerView] Triggering onUpdateVideo with loaded duration:", formatted);
+            hlsLog("[PlayerView] Triggering onUpdateVideo with loaded duration:", formatted);
             onUpdateVideo({
               ...video,
               duration: formatted
@@ -629,15 +1035,15 @@ export default function PlayerView({ video, relatedVideos, onVideoSelect, onBack
       if (!hlsRef.current && videoRef.current.videoHeight) {
         setActiveResolution(`${videoRef.current.videoHeight}p`);
       }
-      // ── Restore saved playback position ──
-      if (settings.rememberProgress) {
+      // Prefetch saved position but DON'T seek yet — seeking into an unbuffered
+      // range right as autoplay starts stalls the player at t=0 forever.
+      if (settings.rememberProgress && !progressRestoredRef.current) {
         let savedTime = 0;
         if (currentUser) {
           try {
-            const progressRef = ref(db, `users/${currentUser.uid}/progress/${video.id}`);
-            const snapshot = await get(progressRef);
-            if (snapshot.exists()) {
-              savedTime = parseFloat(snapshot.val() || '0');
+            const data = await api.getProgress(video.id);
+            if (data?.time != null) {
+              savedTime = parseFloat(data.time || '0');
             }
           } catch (e) {
             console.error("Failed to restore progress from database:", e);
@@ -646,9 +1052,8 @@ export default function PlayerView({ video, relatedVideos, onVideoSelect, onBack
           savedTime = parseFloat(localStorage.getItem(`progress_${video.id}`) || '0');
         }
 
-        if (savedTime > 5 && savedTime < (dur || Infinity) * 0.95 && videoRef.current) {
-          videoRef.current.currentTime = savedTime;
-          lastSavedTimeRef.current = savedTime;
+        if (savedTime > 5 && savedTime < (dur || Infinity) * 0.95) {
+          pendingSeekRef.current = savedTime;
         }
       }
     }
@@ -832,14 +1237,24 @@ export default function PlayerView({ video, relatedVideos, onVideoSelect, onBack
         // The existing buffered segments at the old quality keep playing.
         // Zero stall. Zero flush. Zero gap.
         hlsRef.current.nextLoadLevel = quality.id;
+        // Briefly raise the ABR floor so an unlocked Auto path won't instantly
+        // downgrade after the user picked a higher tier.
+        const lvl = hlsRef.current.levels?.[quality.id];
+        if (lvl?.bitrate) {
+          const prevMin = hlsRef.current.minAutoBitrate || 0;
+          hlsRef.current.minAutoBitrate = Math.max(prevMin, Math.floor(lvl.bitrate * 0.85));
+          setTimeout(() => {
+            if (hlsRef.current) hlsRef.current.minAutoBitrate = prevMin;
+          }, 8000);
+        }
       }
       
-      console.log(`[PlayerView][HLS] Quality switch requested: ${qName} (level ${quality.id}) via nextLoadLevel (no buffer flush)`);
+      hlsLog(`[PlayerView][HLS] Quality switch requested: ${qName} (level ${quality.id}) via nextLoadLevel (no buffer flush)`);
       
       // Safety timeout: clear the flag if FRAG_BUFFERED doesn't fire within 10s
       setTimeout(() => {
         if (qualitySwitchingRef.current) {
-          console.log("[PlayerView][HLS] Quality switch safety timeout, clearing flag");
+          hlsLog("[PlayerView][HLS] Quality switch safety timeout, clearing flag");
           qualitySwitchingRef.current = false;
         }
       }, 10000);
@@ -878,6 +1293,59 @@ export default function PlayerView({ video, relatedVideos, onVideoSelect, onBack
       bufferDebounceRef.current = null;
     }
     setIsBuffering(false);
+    setIsPlaying(true);
+    setIsInitialLoading(false);
+
+    // Resume saved position only after playback has actually started, so autoplay
+    // isn't killed by an early seek into cold buffer.
+    const seekTo = pendingSeekRef.current;
+    if (seekTo > 0 && !progressRestoredRef.current && videoRef.current) {
+      progressRestoredRef.current = true;
+      pendingSeekRef.current = 0;
+      const el = videoRef.current;
+      const hls = hlsRef.current;
+
+      const doSeek = () => {
+        const onSeeked = () => {
+          el.removeEventListener('seeked', onSeeked);
+          // After jumping into a cold range, nudge HLS to refill from there.
+          if (hls) {
+            try { hls.startLoad(seekTo); } catch {}
+          }
+          if (wantAutoplayRef.current) {
+            el.play().then(() => setIsPlaying(true)).catch(() => {});
+          }
+        };
+        el.addEventListener('seeked', onSeeked);
+        try {
+          el.currentTime = seekTo;
+        } catch {
+          el.removeEventListener('seeked', onSeeked);
+        }
+        lastSavedTimeRef.current = seekTo;
+      };
+
+      // Progressive: wait until seekable covers the target (moov / Range filled).
+      if (!hls && el.seekable && el.seekable.length > 0) {
+        const end = el.seekable.end(el.seekable.length - 1);
+        if (seekTo > end + 0.5) {
+          const onProgress = () => {
+            if (!el.seekable?.length) return;
+            if (seekTo <= el.seekable.end(el.seekable.length - 1) + 0.5) {
+              el.removeEventListener('progress', onProgress);
+              doSeek();
+            }
+          };
+          el.addEventListener('progress', onProgress);
+          setTimeout(() => {
+            el.removeEventListener('progress', onProgress);
+            doSeek();
+          }, 5000);
+          return;
+        }
+      }
+      doSeek();
+    }
   };
 
   const handleLoadedData = () => {
@@ -898,6 +1366,9 @@ export default function PlayerView({ video, relatedVideos, onVideoSelect, onBack
     if (hlsRef.current) {
       return;
     }
+    // Ignore abort/empty-src errors during fallback remount.
+    if (videoElement.error?.code === 1) return;
+    if (!videoElement.currentSrc && !videoElement.src) return;
     
     let errorMsg = "Failed to load video stream.";
     if (videoElement.error) {
@@ -912,7 +1383,7 @@ export default function PlayerView({ video, relatedVideos, onVideoSelect, onBack
           errorMsg = "Video playback aborted due to a corruption problem or unsupported format.";
           break;
         case 4: // MEDIA_ERR_SRC_NOT_SUPPORTED
-          errorMsg = "The video format is not supported, or the proxy server returned an error (e.g. invalid cookie/session).";
+          errorMsg = "Direct stream blocked by CDN (hotlink/cookie). Retrying via proxy…";
           break;
         default:
           break;
@@ -924,7 +1395,19 @@ export default function PlayerView({ video, relatedVideos, onVideoSelect, onBack
     setIsInitialLoading(false);
   };
 
-  const isHlsActive = !isUsingFallback && video.videoUrl && (video.videoUrl.includes('.m3u8') || video.videoUrl.includes('/api/stream/manifest'));
+  const isHlsActive = !isUsingFallback && activeVideoUrl && (activeVideoUrl.includes('.m3u8') || activeVideoUrl.includes('/api/stream/manifest'));
+  // When fallback is active, React must keep src on the direct MP4 — otherwise
+  // a re-render resets it back to the HLS manifest and native playback fails.
+  const progressiveSrc = isUsingFallback
+    ? (fallbackSrc || activeDownloadUrl || activeVideoUrl)
+    : (!isHlsActive ? activeVideoUrl : undefined);
+  // fallbackSrc is already rewritten in playDirect — don't rewrite twice (string
+  // churn would reassign <video src> and abort the download).
+  const progressiveSrcResolved = !progressiveSrc
+    ? undefined
+    : (fallbackSrc && progressiveSrc === fallbackSrc
+        ? fallbackSrc
+        : rewriteApiUrl(progressiveSrc, activeApiBase));
   const progressPercent = duration ? (currentTime / duration) * 100 : 0;
 
   return (
@@ -946,8 +1429,9 @@ export default function PlayerView({ video, relatedVideos, onVideoSelect, onBack
       {/* Video Viewport Column */}
       <section ref={containerRef} className="bg-black relative flex items-center justify-center overflow-hidden w-full aspect-video lg:aspect-auto lg:h-full select-none">
         <video 
+          key={`${video.id}-${mediaEpoch}`}
           ref={videoRef}
-          src={isHlsActive ? undefined : video.videoUrl}
+          src={progressiveSrcResolved}
           className="w-full h-full object-contain cursor-pointer opacity-100"
           onClick={handlePlayPause}
           onDoubleClick={handleVideoDoubleClick}
@@ -960,6 +1444,8 @@ export default function PlayerView({ video, relatedVideos, onVideoSelect, onBack
           onPlaying={handlePlaying}
           onCanPlay={handlePlaying}
           onLoadedData={handleLoadedData}
+          playsInline
+          preload="auto"
         />
 
         {/* Play/Pause HUD Animation Indicator */}
@@ -1005,8 +1491,13 @@ export default function PlayerView({ video, relatedVideos, onVideoSelect, onBack
               className="w-full h-full object-contain pointer-events-none" 
             />
             <div className="absolute inset-0 bg-black/10 pointer-events-none"></div>
-            <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+            <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 pointer-events-none">
               <div className="w-14 h-14 border-4 border-accent border-t-transparent rounded-full animate-spin"></div>
+              {isTranscoding && (
+                <p className="text-white/90 text-sm font-medium bg-black/50 px-3 py-1.5 rounded-md">
+                  Preparing stream…
+                </p>
+              )}
             </div>
           </div>
         )}
@@ -1031,14 +1522,20 @@ export default function PlayerView({ video, relatedVideos, onVideoSelect, onBack
               <h4 className="font-bold text-fg mb-1 text-sm md:text-base">Stream Loading Failed</h4>
               <p className="text-xs text-muted max-w-xs leading-relaxed">{videoError}</p>
             </div>
-            {video.originalUrl && (
+            {(video.originalUrl || activeVideoUrl || activeDownloadUrl) && (
               <button 
-                onClick={() => {
+                onClick={async () => {
+                  fallbackLockRef.current = false;
+                  fallbackAppliedRef.current = false;
+                  setIsUsingFallback(false);
+                  setFallbackSrc(null);
                   setVideoError(null);
                   setIsInitialLoading(true);
-                  if (videoRef.current) {
-                    videoRef.current.load();
+                  if (video.originalUrl) {
+                    await refreshStreamUrls();
                   }
+                  setMediaEpoch((n) => n + 1);
+                  setRetryKey((n) => n + 1);
                 }}
                 className="px-4 py-2 bg-white/10 hover:bg-white/20 border border-white/10 text-white font-semibold rounded-xl text-xs transition-all cursor-pointer select-none"
               >

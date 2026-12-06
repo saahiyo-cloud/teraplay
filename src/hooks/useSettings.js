@@ -1,6 +1,5 @@
 import { useState, useEffect } from 'react';
-import { db } from '../firebase';
-import { ref, onValue, set } from 'firebase/database';
+import { api } from '../lib/api';
 import { ACCENT_COLORS } from '../lib/accentColors';
 
 const DEFAULT_SETTINGS = {
@@ -11,7 +10,7 @@ const DEFAULT_SETTINGS = {
   autoFetch: true,
   themeMode: 'dark',
   showBackground: true,
-  shareToDiscover: true
+  shareToDiscover: false,
 };
 
 function loadLocalSettings() {
@@ -21,19 +20,28 @@ function loadLocalSettings() {
   const autoFetch = localStorage.getItem('teraplay_autofetch') !== 'false';
   const themeMode = localStorage.getItem('teraplay_theme_mode') || 'dark';
   const showBackground = localStorage.getItem('teraplay_show_background') !== 'false';
-  const shareToDiscover = localStorage.getItem('teraplay_share_to_discover') !== 'false';
+  const shareToDiscover = localStorage.getItem('teraplay_share_to_discover') === 'true';
 
   let accentColor = 'mono';
   const savedAccent = localStorage.getItem('teraplay_accent');
   if (savedAccent) {
     try {
       accentColor = JSON.parse(savedAccent).name || 'mono';
-    } catch (e) {
+    } catch {
       accentColor = 'mono';
     }
   }
 
-  return { autoplay, rememberProgress, resolution, accentColor, autoFetch, themeMode, showBackground, shareToDiscover };
+  return {
+    autoplay,
+    rememberProgress,
+    resolution,
+    accentColor,
+    autoFetch,
+    themeMode,
+    showBackground,
+    shareToDiscover,
+  };
 }
 
 export function useSettings(currentUser) {
@@ -45,33 +53,41 @@ export function useSettings(currentUser) {
       return;
     }
 
-    const settingsRef = ref(db, `users/${currentUser.uid}/settings`);
-    const unsubscribe = onValue(settingsRef, (snapshot) => {
-      const data = snapshot.val();
-      if (data) {
-        setSettings({
-          autoplay: data.autoplay !== undefined ? data.autoplay : true,
-          rememberProgress: data.rememberProgress !== undefined ? data.rememberProgress : true,
-          resolution: data.resolution || 'auto',
-          accentColor: data.accentColor || 'mono',
-          autoFetch: data.autoFetch !== undefined ? data.autoFetch : true,
-          themeMode: data.themeMode || 'dark',
-          showBackground: data.showBackground !== undefined ? data.showBackground : true,
-          shareToDiscover: data.shareToDiscover !== undefined ? data.shareToDiscover : true
-        });
-      } else {
-        const initialSettings = loadLocalSettings();
-        set(settingsRef, initialSettings);
-        setSettings(initialSettings);
+    let cancelled = false;
+    (async () => {
+      try {
+        const data = await api.getSettings();
+        if (cancelled) return;
+        if (data) {
+          setSettings({
+            autoplay: data.autoplay !== undefined ? data.autoplay : true,
+            rememberProgress: data.rememberProgress !== undefined ? data.rememberProgress : true,
+            resolution: data.resolution || 'auto',
+            accentColor: data.accentColor || 'mono',
+            autoFetch: data.autoFetch !== undefined ? data.autoFetch : true,
+            themeMode: data.themeMode || 'dark',
+            showBackground: data.showBackground !== undefined ? data.showBackground : true,
+            shareToDiscover: data.shareToDiscover === true,
+          });
+        } else {
+          const initialSettings = loadLocalSettings();
+          await api.putSettings(initialSettings);
+          if (!cancelled) setSettings(initialSettings);
+        }
+      } catch (e) {
+        console.error('Failed to load settings:', e);
+        if (!cancelled) setSettings(loadLocalSettings());
       }
-    });
+    })();
 
-    return () => unsubscribe();
+    return () => {
+      cancelled = true;
+    };
   }, [currentUser]);
 
   useEffect(() => {
     if (!settings.accentColor) return;
-    const color = ACCENT_COLORS.find(c => c.name === settings.accentColor);
+    const color = ACCENT_COLORS.find((c) => c.name === settings.accentColor);
     if (color) {
       document.documentElement.style.setProperty('--color-accent', color.value);
       document.documentElement.style.setProperty('--color-accent-muted', color.muted);
@@ -81,7 +97,6 @@ export function useSettings(currentUser) {
     }
   }, [settings.accentColor]);
 
-  // Effect to apply light/dark/system theme classes
   useEffect(() => {
     const applyTheme = (theme) => {
       const root = document.documentElement;
@@ -118,18 +133,17 @@ export function useSettings(currentUser) {
       if (mediaQuery.addEventListener) {
         mediaQuery.addEventListener('change', listener);
         return () => mediaQuery.removeEventListener('change', listener);
-      } else {
-        mediaQuery.addListener(listener);
-        return () => mediaQuery.removeListener(listener);
       }
+      mediaQuery.addListener(listener);
+      return () => mediaQuery.removeListener(listener);
     }
   }, [settings.themeMode]);
 
   const handleUpdateSettings = (newSettings) => {
-    setSettings(prev => {
+    setSettings((prev) => {
       const updated = { ...prev, ...newSettings };
       if (currentUser) {
-        set(ref(db, `users/${currentUser.uid}/settings`), updated);
+        api.putSettings(updated).catch((err) => console.error('Failed to save settings:', err));
       } else {
         localStorage.setItem('teraplay_autoplay', updated.autoplay.toString());
         localStorage.setItem('teraplay_remember_progress', updated.rememberProgress.toString());
@@ -139,8 +153,7 @@ export function useSettings(currentUser) {
           localStorage.setItem('teraplay_share_to_discover', updated.shareToDiscover.toString());
         }
       }
-      
-      // Sync theme mode and background preference to localStorage in either case to prevent boot flash of unstyled content
+
       if (updated.showBackground !== undefined) {
         localStorage.setItem('teraplay_show_background', updated.showBackground.toString());
       }
@@ -153,7 +166,7 @@ export function useSettings(currentUser) {
 
   const handleResetData = (onResetOtherData) => {
     if (currentUser) {
-      set(ref(db, `users/${currentUser.uid}/settings`), null);
+      api.putSettings(null).catch((err) => console.error('Failed to reset settings:', err));
     } else {
       localStorage.removeItem('teraplay_autoplay');
       localStorage.removeItem('teraplay_remember_progress');

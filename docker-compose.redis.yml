@@ -1,0 +1,19 @@
+# Local-only Redis (no Dokploy network). Usage: npm run dev:redis
+services:
+  redis:
+    image: redis:7-alpine
+    container_name: teraplay-redis-local
+    restart: unless-stopped
+    command: ["redis-server", "--save", "60", "1", "--loglevel", "warning"]
+    ports:
+      - "6379:6379"
+    volumes:
+      - teraplay_redis_local_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+volumes:
+  teraplay_redis_local_data:

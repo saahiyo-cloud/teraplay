@@ -1,6 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { db } from '../firebase';
-import { ref, onValue, set } from 'firebase/database';
+import { api } from '../lib/api';
 
 export function useHistory(currentUser) {
   const [history, setHistory] = useState([]);
@@ -16,56 +15,65 @@ export function useHistory(currentUser) {
       return;
     }
 
-    const dbHistoryRef = ref(db, `users/${currentUser.uid}/history`);
-    const unsubscribe = onValue(dbHistoryRef, (snapshot) => {
-      const data = snapshot.val();
-      if (data) {
-        setHistory(data);
-      } else {
-        const local = localStorage.getItem('teraplay_history');
-        if (local) {
-          try {
-            const parsed = JSON.parse(local);
-            if (parsed && parsed.length > 0) {
-              set(dbHistoryRef, parsed);
-              setHistory(parsed);
-              localStorage.removeItem('teraplay_history');
-              return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const data = await api.getHistory();
+        if (cancelled) return;
+        if (data) {
+          setHistory(data);
+        } else {
+          const local = localStorage.getItem('teraplay_history');
+          if (local) {
+            try {
+              const parsed = JSON.parse(local);
+              if (parsed && parsed.length > 0) {
+                await api.putHistory(parsed);
+                if (!cancelled) setHistory(parsed);
+                localStorage.removeItem('teraplay_history');
+                return;
+              }
+            } catch (e) {
+              console.error('Failed to parse local history: ', e);
             }
-          } catch (e) {
-            console.error('Failed to parse local history: ', e);
           }
+          setHistory([]);
         }
-        setHistory([]);
+      } catch (e) {
+        console.error('Failed to load history:', e);
+        if (!cancelled) setHistory([]);
       }
-    });
+    })();
 
-    return () => unsubscribe();
+    return () => {
+      cancelled = true;
+    };
   }, [currentUser]);
 
   const setHistoryInDb = (updated) => {
+    setHistory(updated || []);
     if (currentUser) {
-      set(ref(db, `users/${currentUser.uid}/history`), updated);
-    } else {
-      setHistory(updated || []);
+      api.putHistory(updated?.length ? updated : null).catch((err) =>
+        console.error('Failed to save history:', err)
+      );
     }
   };
 
   const handleRemoveHistoryItem = (id) => {
     const currentHistory = historyRef.current;
-    const updated = currentHistory.filter(h => String(h.id) !== String(id));
+    const updated = currentHistory.filter((h) => String(h.id) !== String(id));
+    setHistory(updated);
     if (currentUser) {
-      set(ref(db, `users/${currentUser.uid}/history`), updated.length > 0 ? updated : null);
-    } else {
-      setHistory(updated);
+      api.putHistory(updated.length > 0 ? updated : null).catch((err) =>
+        console.error('Failed to remove history item:', err)
+      );
     }
   };
 
   const clearAllHistory = () => {
+    setHistory([]);
     if (currentUser) {
-      set(ref(db, `users/${currentUser.uid}/history`), null);
-    } else {
-      setHistory([]);
+      api.putHistory(null).catch((err) => console.error('Failed to clear history:', err));
     }
   };
 

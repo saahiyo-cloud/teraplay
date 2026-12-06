@@ -1,59 +1,53 @@
 # TeraPlay
 
-TeraPlay is a sleek, modern, and high-performance web-based video player custom-built for streaming and downloading videos resolved from TeraBox links. It integrates seamlessly with the **TeraBridge API** to provide dynamic, high-speed HLS (HTTP Live Streaming) and direct download link fallbacks.
+TeraPlay is a web-based video player for streaming and downloading videos resolved from TeraBox share links. It pairs a React + Vite frontend with an Express + Redis backend that manages user auth, watch history/progress, public sharing, and server-side TeraBridge API proxying.
 
-## 🚀 Features
+## Features
 
-- **⚡ HLS (HTTP Live Streaming) Integration**: Automatically utilizes HLS streaming with seamless resolution switching when available.
-- **🔗 Direct Link Fallback**: Automatically falls back to high-speed direct download link streams if HLS transcoding is in progress or unavailable.
-- **📥 Direct Downloads**: One-click native browser download of resolved media.
-- **🧠 Remember Playback Progress**: Saves and resumes your playback position automatically using local storage.
-- **⏭️ Smart Autoplay**: Automatically queues and plays the next available file in a directory/list when the current video ends.
-- **🎨 Modern Dark UI**: Premium design built with vibrant accents, responsive side panels, blur backdrops, and interactive controls.
-- **⚡ Performance Indicators**: Visual real-time ping latency check to the TeraBridge API server.
-- **⌨️ Keyboard Shortcuts**: Fully supported desktop controls (Space for play/pause, Arrows for seeking, `F` for fullscreen, `?` for shortcuts help overlay).
-- **💖 Favorites & Sharing**: Mark files as favorites and easily copy direct links to your clipboard.
+- **HLS Streaming & Direct Fallback**: Adaptive bitrate HLS playback via `hls.js` with automatic fallback to direct MP4 streams when needed.
+- **Automatic Stale URL Re-resolution**: Re-resolves expired signed stream URLs on replay or `401`/`403`/`410` responses.
+- **Cloud Sync (Redis)**: Syncs library, watch history, playback progress, settings, and public share links across devices.
+- **Privacy-First Defaults**: Sharing imported videos to the public Discover feed is off by default (`Settings -> Privacy`).
+- **Share Links**: Supports direct playback of shared `/?id=<videoId>` links for both signed-in and logged-out recipients.
+- **Keyboard Shortcuts**: `Space` (play/pause), `ArrowLeft`/`ArrowRight` (seek ±10s), `ArrowUp`/`ArrowDown` (volume), `F` (fullscreen), `M` (mute), `?` (shortcuts overlay).
 
-## 🛠️ Tech Stack
+## Tech Stack
 
-- **Frontend Framework**: [React](https://react.dev/) + [Vite](https://vite.dev/)
-- **Styling**: [TailwindCSS v4](https://tailwindcss.com/)
-- **Icons**: [Lucide React](https://lucide.dev/)
-- **Streaming Logic**: [HLS.js](https://github.com/video-dev/hls.js/)
-- **Routing**: [React Router v7](https://reactrouter.com/)
+- **Frontend**: React 18, Vite, Tailwind CSS v4, React Router v7, HLS.js, Lucide React
+- **Backend**: Node.js, Express 5, Redis (`ioredis`), JWT (`jsonwebtoken`), `bcryptjs`
 
-## ⚙️ Configuration & Environment
+## Configuration & Environment
 
-Configuration parameters are loaded from Vite environment variables (prefixed with `VITE_`). Create a `.env` file in the root directory:
+Backend environment variables (`server/.env`, see [server/.env.example](server/.env.example)):
 
 ```env
-# Base URL for the TeraBridge API server
-VITE_API_BASE=https://terabridge.vercel.app
-
-# API Authorization key
-VITE_API_KEY=your_apiserver_secret_key
+PORT=4010
+REDIS_URL=redis://127.0.0.1:6379/1
+JWT_SECRET=replace-with-a-long-random-secret
+JWT_TTL=30d
+TERABRIDGE_BASE=https://ship.biz.id
+TERABRIDGE_API_KEY=your_terabridge_api_key
 ```
 
-## 💻 Getting Started
+Frontend requests to `/backend/*` are proxied to the API server in both [vite.config.js](vite.config.js) and [nginx.conf](nginx.conf). `TERABRIDGE_API_KEY` stays strictly on the backend.
 
-### 1. Clone & Install Dependencies
+## Getting Started
+
+### 1. Install Dependencies
 ```bash
-git clone https://github.com/saahiyo-cloud/teraplay.git
-cd teraplay
 npm install
+npm --prefix server install
 ```
 
-### 2. Run Locally in Development Mode
+### 2. Start Redis & Run Locally
 ```bash
+npm run dev:redis
 npm run dev
 ```
 
-### 3. Build for Production
+### 3. Lint, Test & Production Build
 ```bash
+npm run lint
+npm test
 npm run build
-npm run preview
 ```
-
----
-
-Built with ❤️ by [saahiyo-cloud](https://github.com/saahiyo-cloud).

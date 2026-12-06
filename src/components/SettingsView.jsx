@@ -1,18 +1,16 @@
 import React, { useState, useEffect } from 'react';
 import { Settings, Play, Check, EyeOff, RefreshCw, Sliders, ChevronDown, Cloud, Sun, Moon, Monitor, Image } from 'lucide-react';
-import { db } from '../firebase';
-import { ref, set, onValue } from 'firebase/database';
 import { ACCENT_COLORS } from '../lib/accentColors';
 import ConfirmDialog from './ConfirmDialog';
 
-export default function SettingsView({ settings = { autoplay: true, rememberProgress: true, resolution: 'auto', accentColor: 'mono', autoFetch: true, themeMode: 'dark', shareToDiscover: true }, onUpdateSettings, onResetData, currentUser }) {
+export default function SettingsView({ settings = { autoplay: true, rememberProgress: true, resolution: 'auto', accentColor: 'mono', autoFetch: true, themeMode: 'dark', shareToDiscover: false }, onUpdateSettings, onResetData, currentUser }) {
   const [selectedColor, setSelectedColor] = useState(settings.accentColor);
   const [autoplay, setAutoplay] = useState(settings.autoplay);
   const [rememberProgress, setRememberProgress] = useState(settings.rememberProgress);
   const [resolution, setResolution] = useState(settings.resolution);
   const [themeMode, setThemeMode] = useState(settings.themeMode || 'dark');
   const [showBackground, setShowBackground] = useState(settings.showBackground !== false);
-  const [shareToDiscover, setShareToDiscover] = useState(settings.shareToDiscover !== false);
+  const [shareToDiscover, setShareToDiscover] = useState(settings.shareToDiscover === true);
 
   const [resetFeedback, setResetFeedback] = useState(false);
   const [saveFeedback, setSaveFeedback] = useState(false);
@@ -25,7 +23,7 @@ export default function SettingsView({ settings = { autoplay: true, rememberProg
     setResolution(settings.resolution);
     setThemeMode(settings.themeMode || 'dark');
     setShowBackground(settings.showBackground !== false);
-    setShareToDiscover(settings.shareToDiscover !== false);
+    setShareToDiscover(settings.shareToDiscover === true);
   }, [settings]);
 
   const applyColor = (color) => {
@@ -84,7 +82,7 @@ export default function SettingsView({ settings = { autoplay: true, rememberProg
         <p className="text-muted text-xs md:text-sm mt-1 md:mt-2">Adjust application configurations, playback rules, and color palettes.</p>
       </header>
 
-      {/* Firebase Cloud Connection Card */}
+      {/* Cloud Connection Card */}
       <div className="glass-card p-5 md:p-6 border border-custom-border rounded-2xl">
         <div className="flex items-center gap-3 mb-4 select-none text-fg font-bold text-base md:text-lg border-b border-custom-border/50 pb-3">
           <Cloud size={20} className="text-accent" />
@@ -92,7 +90,7 @@ export default function SettingsView({ settings = { autoplay: true, rememberProg
         </div>
         <div className="flex items-center gap-3">
           <div className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></div>
-          <span className="text-sm text-fg font-medium">Synced with Firebase Realtime Database</span>
+          <span className="text-sm text-fg font-medium">Synced with TeraPlay Cloud</span>
         </div>
         <p className="text-xs text-muted mt-2">
           Logged in as <span className="text-accent font-semibold">{currentUser?.email}</span>. Your playlists, history, and configuration preferences are securely stored in the cloud.

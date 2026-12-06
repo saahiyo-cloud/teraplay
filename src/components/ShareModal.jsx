@@ -2,10 +2,8 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Check, Copy } from 'lucide-react';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
-
-function getShareUrl(videoId) {
-  return `${window.location.origin}/?id=${videoId}`;
-}
+import { api } from '../lib/api';
+import { getShareUrl } from '../utils/getShareUrl';
 
 const SOCIAL_PLATFORMS = [
   {
@@ -52,18 +50,51 @@ const SOCIAL_PLATFORMS = [
 
 export default function ShareModal({ isOpen, onClose, video }) {
   const [copied, setCopied] = useState(false);
+  const [shareReady, setShareReady] = useState(false);
+  const [shareError, setShareError] = useState(null);
+  const [isRegistering, setIsRegistering] = useState(false);
   const inputRef = useRef(null);
+  const requestIdRef = useRef(0);
 
   const shareUrl = video ? getShareUrl(video.id) : '';
 
-  // Reset copied state when modal opens
+  // Wait for the public share record before enabling copy/social actions,
+  // so recipients never hit a brief 404 race.
   useEffect(() => {
-    if (isOpen) setCopied(false);
-  }, [isOpen]);
+    if (!isOpen || !video?.id) {
+      setShareReady(false);
+      setShareError(null);
+      setIsRegistering(false);
+      setCopied(false);
+      return;
+    }
+
+    const requestId = ++requestIdRef.current;
+    setCopied(false);
+    setShareReady(false);
+    setShareError(null);
+    setIsRegistering(true);
+
+    api.createShare(video)
+      .then(() => {
+        if (requestIdRef.current !== requestId) return;
+        setShareReady(true);
+      })
+      .catch((err) => {
+        if (requestIdRef.current !== requestId) return;
+        setShareError(err?.message || 'Failed to prepare share link. Please try again.');
+        setShareReady(false);
+      })
+      .finally(() => {
+        if (requestIdRef.current !== requestId) return;
+        setIsRegistering(false);
+      });
+  }, [isOpen, video]);
 
   if (!video) return null;
 
   const handleCopy = async () => {
+    if (!shareReady) return;
     try {
       await navigator.clipboard.writeText(shareUrl);
       setCopied(true);
@@ -80,7 +111,8 @@ export default function ShareModal({ isOpen, onClose, video }) {
   };
 
   const handleSocialShare = (platform) => {
-    const url = platform.getUrl(shareUrl, video.title || 'Check out this video on iTeraPlay');
+    if (!shareReady) return;
+    const url = platform.getUrl(shareUrl, video.title || 'Check out this video on TeraPlay');
     window.open(url, '_blank', 'noopener,noreferrer');
   };
 
@@ -98,27 +130,34 @@ export default function ShareModal({ isOpen, onClose, video }) {
         {/* Copy Link Section */}
         <div className="flex flex-col gap-2">
           <label className="text-[11px] font-bold uppercase tracking-widest text-muted select-none">Copy Link</label>
-          <div className="flex items-center gap-2 bg-surface border border-custom-border rounded-xl p-1.5 pl-4 focus-within:border-accent transition-colors">
+          <div className={`flex items-center gap-2 bg-surface border border-custom-border rounded-xl p-1.5 pl-4 focus-within:border-accent transition-colors ${!shareReady ? 'opacity-70' : ''}`}>
             <input
               ref={inputRef}
               type="text"
-              value={shareUrl}
+              value={isRegistering ? 'Preparing share link...' : shareUrl}
               readOnly
-              className="flex-1 bg-transparent border-none outline-none text-sm text-fg font-mono truncate select-all"
-              onClick={(e) => e.target.select()}
+              disabled={!shareReady}
+              className="flex-1 bg-transparent border-none outline-none text-sm text-fg font-mono truncate select-all disabled:cursor-wait"
+              onClick={(e) => shareReady && e.target.select()}
             />
             <Button
               onClick={handleCopy}
-              className={`shrink-0 px-5 py-2.5 h-auto rounded-lg font-bold text-sm transition-all duration-200 cursor-pointer flex items-center gap-2 ${
-                copied
-                  ? 'bg-emerald-500 text-white hover:bg-emerald-600 shadow-[0_4px_12px_rgba(16,185,129,0.3)]'
-                  : 'bg-accent text-bg shadow-[0_4px_12px_var(--color-accent-muted)] hover:shadow-[0_8px_20px_var(--color-accent-muted)] hover:-translate-y-0.5 active:translate-y-0'
+              disabled={!shareReady}
+              className={`shrink-0 px-5 py-2.5 h-auto rounded-lg font-bold text-sm transition-all duration-200 flex items-center gap-2 ${
+                !shareReady
+                  ? 'bg-muted/30 text-muted cursor-not-allowed'
+                  : copied
+                  ? 'bg-emerald-500 text-white hover:bg-emerald-600 shadow-[0_4px_12px_rgba(16,185,129,0.3)] cursor-pointer'
+                  : 'bg-accent text-bg shadow-[0_4px_12px_var(--color-accent-muted)] hover:shadow-[0_8px_20px_var(--color-accent-muted)] hover:-translate-y-0.5 active:translate-y-0 cursor-pointer'
               }`}
             >
               {copied ? <Check size={14} /> : <Copy size={14} />}
-              {copied ? 'COPIED!' : 'COPY'}
+              {isRegistering ? 'WAIT' : copied ? 'COPIED!' : 'COPY'}
             </Button>
           </div>
+          {shareError && (
+            <p className="text-xs text-rose-400">{shareError}</p>
+          )}
         </div>
 
         {/* Share To Section */}
@@ -129,8 +168,9 @@ export default function ShareModal({ isOpen, onClose, video }) {
               <button
                 key={platform.name}
                 onClick={() => handleSocialShare(platform)}
-                className="group flex flex-col items-center gap-2 cursor-pointer"
-                title={`Share on ${platform.name}`}
+                disabled={!shareReady}
+                className={`group flex flex-col items-center gap-2 ${shareReady ? 'cursor-pointer' : 'cursor-not-allowed opacity-50'}`}
+                title={shareReady ? `Share on ${platform.name}` : 'Preparing share link...'}
               >
                 <div
                   className="w-12 h-12 rounded-xl grid place-items-center text-white transition-all duration-200 group-hover:scale-110 group-hover:-translate-y-0.5 group-active:scale-95"
@@ -151,7 +191,9 @@ export default function ShareModal({ isOpen, onClose, video }) {
 
         {/* Footer */}
         <p className="text-center text-[11px] text-muted select-none pt-1 border-t border-custom-border">
-          Share this link to open directly in iTeraPlay
+          {isRegistering
+            ? 'Preparing a public share record before the link can be used...'
+            : 'Share this link to open directly in TeraPlay'}
         </p>
       </DialogContent>
     </Dialog>

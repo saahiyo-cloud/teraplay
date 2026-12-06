@@ -1,6 +1,5 @@
 import { useState, useEffect } from 'react';
-import { db } from '../firebase';
-import { ref, onValue } from 'firebase/database';
+import { api } from '../lib/api';
 
 export function useProfile(currentUser) {
   const [userProfile, setUserProfile] = useState(null);
@@ -10,23 +9,41 @@ export function useProfile(currentUser) {
       setUserProfile(null);
       return;
     }
-    const profileRef = ref(db, `users/${currentUser.uid}/profile`);
-    const unsubscribe = onValue(profileRef, (snapshot) => {
-      const data = snapshot.val();
-      if (data) {
-        setUserProfile(data);
-      } else {
-        const initialProfile = {
-          username: currentUser.displayName || 'User',
-          email: currentUser.email || '',
-          tier: 'Premium Pro',
-          avatar: currentUser.photoURL || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&q=80&w=150'
-        };
-        setUserProfile(initialProfile);
+
+    let cancelled = false;
+    (async () => {
+      try {
+        const data = await api.getProfile();
+        if (cancelled) return;
+        if (data) {
+          setUserProfile(data);
+        } else {
+          setUserProfile({
+            username: currentUser.displayName || 'User',
+            email: currentUser.email || '',
+            tier: 'Premium Pro',
+            avatar:
+              currentUser.photoURL ||
+              'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&q=80&w=150',
+          });
+        }
+      } catch (e) {
+        console.error('Failed to load profile:', e);
+        if (!cancelled) {
+          setUserProfile({
+            username: currentUser.displayName || 'User',
+            email: currentUser.email || '',
+            tier: 'Premium Pro',
+            avatar: currentUser.photoURL || null,
+          });
+        }
       }
-    });
-    return () => unsubscribe();
+    })();
+
+    return () => {
+      cancelled = true;
+    };
   }, [currentUser]);
 
-  return { userProfile };
+  return { userProfile, setUserProfile };
 }

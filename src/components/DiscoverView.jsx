@@ -198,7 +198,7 @@ export default function DiscoverView({ videos = [], discoverVideos = [], onVideo
           <div className="flex gap-2 md:gap-3 overflow-x-auto pb-2 md:pb-3 scrollbar-none snap-x snap-mandatory select-none">
             {creators.map(creator => {
               const isSelected = selectedCreator === creator.uid;
-              const count = creators.indexOf(creator) === 0 ? activeDiscoverVideos.length : activeDiscoverVideos.filter(v => v.uploader.uid === creator.uid).length;
+              const count = creators.indexOf(creator) === 0 ? activeDiscoverVideos.length : activeDiscoverVideos.filter(v => v?.uploader?.uid === creator.uid).length;
               return (
                 <button
                   key={creator.uid}
@@ -242,7 +242,7 @@ export default function DiscoverView({ videos = [], discoverVideos = [], onVideo
       {/* Discover Video Grid */}
       {filtered.length > 0 ? (
         <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 md:gap-8">
-          <AnimatePresence mode="popLayout" initial={false}>
+          <AnimatePresence initial={false}>
             {filtered.map(video => (
               <VideoCard
                 key={video.id}

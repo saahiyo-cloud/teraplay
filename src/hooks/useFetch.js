@@ -1,7 +1,5 @@
 import React, { useState, useRef, useCallback } from 'react';
-import { db } from '../firebase';
-import { ref, set } from 'firebase/database';
-import { useAuth } from '../contexts/AuthContext';
+import { api } from '../lib/api';
 import { formatDuration } from '../utils/formatDuration';
 import { detectResolution } from '../utils/detectResolution';
 import { categorizeVideo } from '../utils/categorizeVideo';
@@ -12,8 +10,6 @@ export function useFetch(currentUser, navigate, { videosRef, historyRef, userPro
   const [fetchError, setFetchError] = useState(null);
   const [fetchStep, setFetchStep] = useState('');
   const resolveAbortRef = useRef(null);
-
-  const { apiBase } = useAuth();
 
   const handleFetch = useCallback(async (url) => {
     if (resolveAbortRef.current) {
@@ -26,32 +22,15 @@ export function useFetch(currentUser, navigate, { videosRef, historyRef, userPro
     setFetchError(null);
     setFetchStep('Connecting to TeraBridge...');
 
-    // Always authenticate with the signed-in user's Firebase ID token.
-    // The master TeraBridge API key is deliberately NOT used anywhere on
-    // the client — it used to leak through /config/apiKey. The backend's
-    // check_auth() accepts a Firebase JWT via verify_firebase_token().
-    const doResolve = async (forceRefresh) => {
-      const idToken = await currentUser.getIdToken(forceRefresh);
-      const activeApiBase = apiBase || '';
-      return fetchWithRetry(
-        (signal) => fetch(`${activeApiBase}/api/resolve?url=${encodeURIComponent(url)}&mode=stream`, {
-          signal,
-          headers: { Authorization: `Bearer ${idToken}` }
-        }),
+    const doResolve = () =>
+      fetchWithRetry(
+        (signal) => api.resolveMediaRaw(url, 'stream', signal),
         { maxRetries: 3, baseDelay: 800, timeout: 15000, signal: controller.signal }
       );
-    };
 
     try {
       setFetchStep('Connecting to TeraBridge...');
-      let response = await doResolve(false);
-
-      // 401 can mean the cached ID token expired (~1h lifetime). Force a
-      // refresh once and retry before surfacing an auth error to the user.
-      if (response.status === 401) {
-        setFetchStep('Refreshing session...');
-        response = await doResolve(true);
-      }
+      const response = await doResolve();
 
       // Rate-limited: surface a friendly, actionable message rather than a
       // generic "status 429" string. The backend sends Retry-After (seconds).
@@ -184,7 +163,7 @@ export function useFetch(currentUser, navigate, { videosRef, historyRef, userPro
             delete publicVideo.progress;
             delete publicVideo.favorite;
 
-            set(ref(db, `discoverVideos/${nv.id}`), publicVideo)
+            api.putDiscoverVideo(nv.id, publicVideo)
               .catch(err => console.error("Failed to post public video:", err));
           });
         }
@@ -194,6 +173,12 @@ export function useFetch(currentUser, navigate, { videosRef, historyRef, userPro
       }
 
       const firstFileId = newVideos[0].id;
+      // Warm master manifest while the player route mounts.
+      if (newVideos[0]?.videoUrl) {
+        try {
+          fetch(newVideos[0].videoUrl, { mode: 'cors', credentials: 'omit' }).catch(() => {});
+        } catch { /* ignore */ }
+      }
       navigate(`/player/${firstFileId}`);
 
     } catch (err) {
@@ -203,7 +188,7 @@ export function useFetch(currentUser, navigate, { videosRef, historyRef, userPro
     } finally {
       setIsFetching(false);
     }
-  }, [currentUser, navigate, shareToDiscover, apiBase]);
+  }, [currentUser, navigate, shareToDiscover, userProfile]);
 
   return { isFetching, fetchError, fetchStep, handleFetch, setFetchError };
 }

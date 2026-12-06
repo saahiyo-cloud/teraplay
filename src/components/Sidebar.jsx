@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { Play, Home, Layers, Heart, History, User, Settings, LogOut, Compass, ChevronLeft, ChevronRight } from 'lucide-react';
 import ConfirmDialog from './ConfirmDialog';
+import { useAuth } from '../contexts/AuthContext';
 
 /* Minimal tooltip that shows to the right of collapsed sidebar items */
 function Tooltip({ label, children, show }) {
@@ -46,6 +47,7 @@ function Tooltip({ label, children, show }) {
 
 export default function Sidebar({ isCollapsed = false, onToggleCollapse, settings = { themeMode: 'dark' }, onUpdateSettings }) {
   const location = useLocation();
+  const { logout } = useAuth();
   const [signOutConfirm, setSignOutConfirm] = useState(false);
 
 
@@ -230,7 +232,7 @@ export default function Sidebar({ isCollapsed = false, onToggleCollapse, setting
         danger={true}
         onConfirm={() => {
           setSignOutConfirm(false);
-          import('../firebase').then(({ auth }) => auth.signOut());
+          logout();
         }}
         onCancel={() => setSignOutConfirm(false)}
       />

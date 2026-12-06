@@ -19,7 +19,15 @@ export default defineConfig({
   },
   server: {
     port: 3000,
-    open: true
-  }
+    open: true,
+    // Mirror nginx.conf: /backend/* → API root (local + VPS same origin)
+    proxy: {
+      '/backend': {
+        target: 'http://127.0.0.1:4010',
+        changeOrigin: true,
+        rewrite: (p) => p.replace(/^\/backend/, ''),
+      },
+    },
+  },
 })
 

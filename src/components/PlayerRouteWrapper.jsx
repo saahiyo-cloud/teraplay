@@ -1,7 +1,10 @@
+import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
+import { Loader2 } from 'lucide-react';
 import PlayerView from './PlayerView';
+import { api } from '../lib/api';
 
-export default function PlayerRouteWrapper({ videos, discoverVideos = [], handleToggleFavorite, handleVideoSelect, handleUpdateVideo, handleIncrementVideoViewsAndPlays, currentUser, onDeleteVideo, onShareVideo, settings }) {
+export default function PlayerRouteWrapper({ videos = [], discoverVideos = [], handleToggleFavorite, handleVideoSelect, handleUpdateVideo, handleIncrementVideoViewsAndPlays, currentUser, onDeleteVideo, onShareVideo, settings }) {
   const { id } = useParams();
   const navigate = useNavigate();
 
@@ -14,7 +17,44 @@ export default function PlayerRouteWrapper({ videos, discoverVideos = [], handle
     activeVideo = activeDiscover.find(v => String(v.id) === String(activeVideoId));
   }
 
-  if (!activeVideo) {
+  const [sharedVideo, setSharedVideo] = useState(null);
+  const [loadingShare, setLoadingShare] = useState(false);
+
+  useEffect(() => {
+    if (activeVideo || !id) {
+      setSharedVideo(null);
+      setLoadingShare(false);
+      return;
+    }
+    let cancelled = false;
+    setLoadingShare(true);
+    api.getShare(id)
+      .then((data) => {
+        if (!cancelled) setSharedVideo(data || null);
+      })
+      .catch(() => {
+        if (!cancelled) setSharedVideo(null);
+      })
+      .finally(() => {
+        if (!cancelled) setLoadingShare(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [id, activeVideo]);
+
+  const resolvedVideo = activeVideo || sharedVideo;
+
+  if (loadingShare) {
+    return (
+      <div className="flex flex-col items-center justify-center py-20 text-center text-muted gap-4">
+        <Loader2 size={32} className="text-accent animate-spin" />
+        <p className="text-sm">Loading shared video...</p>
+      </div>
+    );
+  }
+
+  if (!resolvedVideo) {
     return (
       <div className="flex flex-col items-center justify-center py-20 text-center text-muted gap-4">
         <p>No video selected.</p>
@@ -32,10 +72,10 @@ export default function PlayerRouteWrapper({ videos, discoverVideos = [], handle
 
   return (
     <PlayerView
-      video={activeVideo}
+      video={resolvedVideo}
       relatedVideos={combinedRelated}
       onVideoSelect={handleVideoSelect}
-      onBack={() => navigate(-1)}
+      onBack={() => (currentUser ? navigate(-1) : navigate('/'))}
       onToggleFavorite={handleToggleFavorite}
       onUpdateVideo={handleUpdateVideo}
       onIncrementViewsAndPlays={handleIncrementVideoViewsAndPlays}

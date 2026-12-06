@@ -1,6 +1,8 @@
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { Play, Check, Plus, Share2, Maximize2, Trash2 } from 'lucide-react';
 import { motion } from 'framer-motion';
+
+const FALLBACK_THUMBNAIL = 'https://i.ibb.co/wbdZsJ5/x.jpg';
 
 export default function VideoCard({ 
   video, 
@@ -12,17 +14,60 @@ export default function VideoCard({
   onPreview, 
   onImport 
 }) {
-  const FALLBACK_THUMBNAIL = 'https://i.ibb.co/wbdZsJ5/x.jpg';
   const [imgSrc, setImgSrc] = useState(video.thumbnail || FALLBACK_THUMBNAIL);
   const [imageLoaded, setImageLoaded] = useState(false);
+  const [usedFallback, setUsedFallback] = useState(false);
+  const sharpImgRef = useRef(null);
 
-  React.useEffect(() => {
+  const markLoaded = () => setImageLoaded(true);
+
+  useEffect(() => {
     setImgSrc(video.thumbnail || FALLBACK_THUMBNAIL);
     setImageLoaded(false);
+    setUsedFallback(false);
   }, [video.thumbnail]);
 
+  // Cached images often skip onLoad — clear spinner if already decoded.
+  useEffect(() => {
+    const img = sharpImgRef.current;
+    if (!img) return;
+
+    const syncCached = () => {
+      if (img.complete && img.naturalWidth > 0) {
+        setImageLoaded(true);
+        return true;
+      }
+      return false;
+    };
+
+    if (syncCached()) return;
+
+    // microtask + rAF covers late cache paint after src attach
+    const id = requestAnimationFrame(() => syncCached());
+    const t = setTimeout(() => {
+      if (syncCached()) return;
+      // Hung thumbnail URL: stop spinning forever
+      if (!usedFallback) {
+        setUsedFallback(true);
+        setImgSrc(FALLBACK_THUMBNAIL);
+      } else {
+        setImageLoaded(true);
+      }
+    }, 8000);
+
+    return () => {
+      cancelAnimationFrame(id);
+      clearTimeout(t);
+    };
+  }, [imgSrc, usedFallback]);
+
   const handleImageError = () => {
-    setImgSrc(FALLBACK_THUMBNAIL);
+    if (!usedFallback) {
+      setUsedFallback(true);
+      setImgSrc(FALLBACK_THUMBNAIL);
+      return;
+    }
+    setImageLoaded(true);
   };
 
   const handleCardClick = () => {
@@ -51,7 +96,7 @@ export default function VideoCard({
 
   return (
     <motion.div 
-      layout="position"
+      layout
       initial={{ opacity: 0, scale: 0.95 }}
       animate={{ opacity: 1, scale: 1 }}
       exit={{ opacity: 0, scale: 0.95 }}
@@ -66,9 +111,7 @@ export default function VideoCard({
       className="glass-card group cursor-pointer overflow-hidden rounded-2xl flex flex-col border border-custom-border relative transition-[border-color,box-shadow] duration-300 hover:border-accent/45 hover:shadow-[0_12px_24px_rgba(0,0,0,0.55),0_0_20px_var(--color-accent-muted)]"
       onClick={handleCardClick}
     >
-      {/* Card Thumbnail Display */}
       <div className="aspect-video bg-surface-elevated relative overflow-hidden shrink-0 flex items-center justify-center">
-        {/* Shimmer Placeholder */}
         {!imageLoaded && (
           <div className="absolute inset-0 bg-fg/5 animate-pulse flex items-center justify-center z-10">
             <div className="w-8 h-8 border-2 border-accent/25 border-t-transparent rounded-full animate-spin"></div>
@@ -82,18 +125,18 @@ export default function VideoCard({
           className="absolute inset-0 w-full h-full object-cover blur-md opacity-35 scale-110 pointer-events-none select-none" 
         />
         <img 
+          ref={sharpImgRef}
           src={imgSrc} 
           alt={video.title} 
           loading="lazy"
-          onLoad={() => setImageLoaded(true)}
+          decoding="async"
+          onLoad={markLoaded}
           onError={handleImageError}
           className={`relative z-10 max-w-full max-h-full object-contain transition-all duration-500 ease-out group-hover:scale-105 ${imageLoaded ? 'opacity-90 group-hover:opacity-100' : 'opacity-0'}`} 
         />
         
-        {/* Actions Overlay */}
         {variant === 'discover' ? (
           <>
-            {/* Share Button overlay */}
             <button
               type="button"
               onClick={handleShareClick}
@@ -103,7 +146,6 @@ export default function VideoCard({
               <Share2 size={14} />
             </button>
 
-            {/* Import to Library Button overlay */}
             <button
               type="button"
               disabled={inLibrary}
@@ -116,7 +158,6 @@ export default function VideoCard({
           </>
         ) : (
           <>
-            {/* Delete button */}
             <button
               type="button"
               onClick={handleDeleteClick}
@@ -126,7 +167,6 @@ export default function VideoCard({
               <Trash2 size={14} />
             </button>
 
-            {/* Share button */}
             <button
               type="button"
               onClick={handleShareClick}
@@ -138,7 +178,6 @@ export default function VideoCard({
           </>
         )}
 
-        {/* Fullscreen Preview button */}
         <button
           type="button"
           onClick={handlePreviewClick}
@@ -148,7 +187,6 @@ export default function VideoCard({
           <Maximize2 size={14} />
         </button>
 
-        {/* Metadata badges */}
         <div className="absolute bottom-3 right-3 bg-black/75 backdrop-blur-sm px-2 py-1 rounded-md text-[10px] font-mono font-bold border border-white/10 text-white z-20">
           {video.duration}
         </div>
@@ -159,14 +197,12 @@ export default function VideoCard({
           </div>
         )}
 
-        {/* Central Play overlay */}
         <div className="absolute inset-0 flex items-center justify-center bg-black/35 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
           <div className="w-12 h-12 bg-accent rounded-full grid place-items-center text-bg scale-90 group-hover:scale-105 transition-all duration-300 shadow-[0_4px_12px_var(--color-accent-muted)] group-hover:shadow-[0_0_25px_var(--color-accent)]">
             <Play fill="currentColor" size={20} className="ml-0.5 transition-transform group-hover:scale-110" />
           </div>
         </div>
 
-        {/* Playback progress bar (Library and Home variants) */}
         {variant !== 'discover' && video.progress > 0 && (
           <div className="absolute bottom-0 left-0 w-full h-1 bg-fg/10 z-20">
             <div className="h-full bg-accent shadow-[0_0_8px_var(--color-accent)]" style={{ width: `${video.progress}%` }}></div>
@@ -174,14 +210,12 @@ export default function VideoCard({
         )}
       </div>
 
-      {/* Card Description Panel */}
       <div className="p-3 md:p-5 flex-1 flex flex-col gap-2 md:gap-3.5 bg-surface/30 transition-transform duration-300 group-hover:translate-x-0.5">
         <h3 className="font-semibold text-xs md:text-sm leading-snug line-clamp-2 text-fg group-hover:text-accent transition-colors duration-200">
           {video.title}
         </h3>
         
         {variant === 'discover' ? (
-          /* Discover Details Panel */
           <div className="flex justify-between items-center flex-wrap gap-y-1.5 text-[9px] md:text-[10px] mt-auto border-t border-custom-border/40 pt-2.5 md:pt-3">
             <div className="flex items-center gap-1.5 min-w-0 flex-1">
               {video.uploader && (
@@ -209,13 +243,11 @@ export default function VideoCard({
             </div>
           </div>
         ) : variant === 'home' ? (
-          /* Home View Panel (Continue Watching / Recently Added) */
           <div className="flex justify-between text-xs text-muted mt-auto font-medium">
             <span className="font-mono">{video.size}</span>
             <span>{video.timeLeft || video.relativeTime || 'In progress'}</span>
           </div>
         ) : (
-          /* Library View Panel */
           <div className="flex justify-between items-center flex-wrap gap-y-1 text-xs text-muted mt-auto font-medium">
             <span className="font-mono">{video.size}</span>
             <div className="flex items-center gap-1.5 shrink-0">

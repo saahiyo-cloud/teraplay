@@ -1,6 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { db } from '../firebase';
-import { ref, onValue, set } from 'firebase/database';
+import { api } from '../lib/api';
 import { calculateTopCreators } from '../utils/calculateTopCreators';
 
 export function useDiscover(currentUser) {
@@ -16,62 +15,32 @@ export function useDiscover(currentUser) {
   useEffect(() => {
     if (!currentUser) {
       setDbCategories([]);
-      return;
-    }
-    const categoriesRef = ref(db, 'categories');
-    const unsubscribe = onValue(categoriesRef, (snapshot) => {
-      const data = snapshot.val();
-      if (data && Array.isArray(data)) {
-        setDbCategories(data);
-      } else {
-        const defaultCategories = ['Cinema', 'Lo-Fi', 'Animation', 'Nature', 'Tech', 'Tutorials'];
-        set(categoriesRef, defaultCategories);
-        setDbCategories(defaultCategories);
-      }
-    });
-    return unsubscribe;
-  }, [currentUser]);
-
-  useEffect(() => {
-    if (!currentUser) {
+      setDiscoverVideos([]);
       setTopCreators([]);
       return;
     }
-    const topCreatorsRef = ref(db, 'topCreators');
-    const unsubscribe = onValue(topCreatorsRef, (snapshot) => {
-      const data = snapshot.val();
-      if (data) {
-        setTopCreators(Array.isArray(data) ? data : Object.values(data));
-      } else {
-        setTopCreators([]);
-      }
-    });
-    return unsubscribe;
-  }, [currentUser]);
 
-  useEffect(() => {
-    if (!currentUser) {
-      setDiscoverVideos([]);
-      return;
-    }
-    const discoverRef = ref(db, 'discoverVideos');
-    const unsubscribe = onValue(discoverRef, (snapshot) => {
-      const data = snapshot.val();
-      if (data) {
-        const videoList = Array.isArray(data) ? data : Object.values(data);
-        const uniqueVids = videoList.filter(vid => vid && vid.id);
+    let cancelled = false;
+    (async () => {
+      try {
+        const [cats, videos] = await Promise.all([api.getCategories(), api.getDiscover()]);
+        if (cancelled) return;
+        setDbCategories(Array.isArray(cats) ? cats : []);
+        const uniqueVids = (videos || []).filter((vid) => vid && vid.id);
         setDiscoverVideos(uniqueVids);
-
-        const calculatedCreators = calculateTopCreators(uniqueVids);
-        set(ref(db, 'topCreators'), calculatedCreators);
-      } else {
-        setDiscoverVideos([]);
+        setTopCreators(calculateTopCreators(uniqueVids));
+      } catch (error) {
+        console.error('Discover fetch failed:', error);
+        if (!cancelled) {
+          setDiscoverVideos([]);
+          setTopCreators([]);
+        }
       }
-    }, (error) => {
-      console.error("Firebase Discover fetch failed:", error);
-      setDiscoverVideos([]);
-    });
-    return () => unsubscribe();
+    })();
+
+    return () => {
+      cancelled = true;
+    };
   }, [currentUser]);
 
   return { discoverVideos, discoverVideosRef, dbCategories, topCreators };

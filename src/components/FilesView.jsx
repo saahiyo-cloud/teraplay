@@ -5,7 +5,7 @@ import {
   Download, ArrowLeft, Loader2, AlertCircle, Maximize2, ExternalLink
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { useAuth } from '../contexts/AuthContext';
+import { api } from '../lib/api';
 
 const getFileIconAndColor = (filename) => {
   const ext = filename.split('.').pop().toLowerCase();
@@ -59,8 +59,6 @@ export default function FilesView({ onPreviewImage }) {
   const [searchParams] = useSearchParams();
   const url = searchParams.get('url') || '';
 
-  const { currentUser, apiBase } = useAuth();
-
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const [data, setData] = useState(null);
@@ -70,22 +68,11 @@ export default function FilesView({ onPreviewImage }) {
     if (location.state?.resolvedData) {
       setData(location.state.resolvedData);
     } else if (url) {
-      // Fallback: Fetch resolved data from backend.
-      // Authenticates with the signed-in user's Firebase ID token (same
-      // pattern as useFetch.js). Master API key is never used on the client.
       const fetchDetails = async () => {
         setLoading(true);
         setError(null);
         try {
-          const idToken = await currentUser.getIdToken();
-          const activeApiBase = apiBase || '';
-          const res = await fetch(`${activeApiBase}/api/resolve?url=${encodeURIComponent(url)}&mode=download`, {
-            headers: { Authorization: `Bearer ${idToken}` }
-          });
-          if (!res.ok) {
-            throw new Error(`Server responded with status ${res.status}`);
-          }
-          const json = await res.json();
+          const json = await api.resolveMedia(url, 'download');
           if (json.status === 'error') {
             throw new Error(json.message || 'Failed to resolve assets.');
           }
@@ -101,7 +88,7 @@ export default function FilesView({ onPreviewImage }) {
     } else {
       setError('No URL provided to resolve.');
     }
-  }, [url, location.state, currentUser, apiBase]);
+  }, [url, location.state]);
 
   const handleBack = () => {
     navigate(-1);

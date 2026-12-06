@@ -146,7 +146,7 @@ export default function LandingPage({ onNavigateToAuth }) {
     },
     {
       q: "How is watch history and progress managed?",
-      a: "When signed in, all resolved videos, favorites, and watch playback progress (down to the exact second) are synced to your account via Firebase Realtime Database. You can close a tab on your laptop and resume exactly where you left off on your mobile browser."
+      a: "When signed in, all resolved videos, favorites, and watch playback progress (down to the exact second) are synced to your account via TeraPlay Cloud. You can close a tab on your laptop and resume exactly where you left off on your mobile browser."
     },
     {
       q: "Is my library private?",

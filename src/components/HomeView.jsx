@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Link as LinkIcon, Clipboard, Zap, Play, X, User } from 'lucide-react';
 import { AnimatePresence } from 'framer-motion';
@@ -9,6 +9,8 @@ export default function HomeView({ videos, userProfile, onVideoSelect, onFetch, 
   const [pasteFeedback, setPasteFeedback] = useState(false);
   const autoFetch = settings.autoFetch;
   const navigate = useNavigate();
+  const autoFetchTimerRef = useRef(null);
+  const lastFetchedUrlRef = useRef('');
 
   const isValidLink = (value) => {
     if (!value) return null;
@@ -24,17 +26,48 @@ export default function HomeView({ videos, userProfile, onVideoSelect, onFetch, 
     return teraboxDomains.some(domain => val.includes(domain));
   };
 
+  const triggerFetch = (raw) => {
+    const trimmed = (raw || '').trim();
+    if (!trimmed) return;
+    if (autoFetchTimerRef.current) {
+      clearTimeout(autoFetchTimerRef.current);
+      autoFetchTimerRef.current = null;
+    }
+    // Skip duplicate in-flight/just-fetched URL (autofetch + Enter race)
+    if (lastFetchedUrlRef.current === trimmed) return;
+    lastFetchedUrlRef.current = trimmed;
+    onFetch(trimmed);
+  };
+
+  const onFetchRef = useRef(onFetch);
+  onFetchRef.current = onFetch;
+  const prevUrlRef = useRef('');
+
   useEffect(() => {
+    if (prevUrlRef.current !== url) {
+      lastFetchedUrlRef.current = '';
+      prevUrlRef.current = url;
+    }
     if (autoFetch && url) {
       const valid = isValidLink(url);
       if (valid) {
-        const timer = setTimeout(() => {
-          onFetch(url.trim());
+        if (autoFetchTimerRef.current) clearTimeout(autoFetchTimerRef.current);
+        autoFetchTimerRef.current = setTimeout(() => {
+          autoFetchTimerRef.current = null;
+          const trimmed = url.trim();
+          if (!trimmed || lastFetchedUrlRef.current === trimmed) return;
+          lastFetchedUrlRef.current = trimmed;
+          onFetchRef.current(trimmed);
         }, 600); // 600ms debounce
-        return () => clearTimeout(timer);
+        return () => {
+          if (autoFetchTimerRef.current) {
+            clearTimeout(autoFetchTimerRef.current);
+            autoFetchTimerRef.current = null;
+          }
+        };
       }
     }
-  }, [url, autoFetch, onFetch]);
+  }, [url, autoFetch]);
 
   const handlePaste = async () => {
     try {
@@ -49,9 +82,7 @@ export default function HomeView({ videos, userProfile, onVideoSelect, onFetch, 
 
   const handleFetchSubmit = (e) => {
     e.preventDefault();
-    if (url.trim()) {
-      onFetch(url.trim());
-    }
+    triggerFetch(url);
   };
 
   const handleCardClick = (video) => {
