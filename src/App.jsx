@@ -1,6 +1,6 @@
 import { useState, useEffect, Suspense, lazy } from 'react';
 import { createHashRouter, RouterProvider, Routes, Route, useNavigate, Link, useLocation } from 'react-router-dom';
-import { Play, History, User, Settings, Loader2, AlertCircle, X } from 'lucide-react';
+import { Loader, CircleAlert, Play, History, User, Settings, CircleX } from 'kubai-icons-react/duotone';
 import Sidebar from './components/Sidebar';
 import ErrorBoundary from './components/ErrorBoundary';
 import ConfirmDialog from './components/ConfirmDialog';
@@ -32,7 +32,7 @@ const FilesView = lazy(() => import('./components/FilesView'));
 
 const SuspenseFallback = () => (
   <div className="fixed inset-0 bg-bg z-[9999] flex items-center justify-center font-body">
-    <Loader2 size={40} className="text-accent animate-spin" />
+    <Loader size={40} className="text-accent animate-spin" trigger="parent" />
   </div>
 );
 
@@ -319,7 +319,7 @@ function AppShell() {
     return (
       <div className="fixed inset-0 bg-bg z-[9999] flex items-center justify-center font-body">
         <div className="flex flex-col items-center gap-4 text-center">
-          <Loader2 size={40} className="text-accent animate-spin" />
+          <Loader size={40} className="text-accent animate-spin" trigger="parent" />
           <p className="text-sm text-muted animate-pulse font-medium">Initializing Secure Connection...</p>
         </div>
       </div>
@@ -341,7 +341,7 @@ function AppShell() {
           <header className="h-16 border-b border-custom-border bg-glass backdrop-blur-2xl px-4 md:px-8 flex items-center justify-between">
             <Link to="/" className="flex items-center gap-2 font-bold text-base text-fg">
               <div className="w-7 h-7 bg-accent rounded-lg grid place-items-center text-bg">
-                <Play fill="currentColor" size={12} className="ml-0.5" />
+                <Play size={12} className="ml-0.5" trigger="parent" />
               </div>
               <span>TeraPlay</span>
             </Link>
@@ -361,8 +361,7 @@ function AppShell() {
                     discoverVideos={[]}
                     currentUser={null}
                     onShareVideo={setShareVideo}
-                    settings={settings}
-                  />
+                    settings={settings} trigger="parent" />
                 } />
               </Routes>
             </Suspense>
@@ -397,32 +396,31 @@ function AppShell() {
         isCollapsed={sidebarCollapsed} 
         onToggleCollapse={handleToggleSidebar} 
         settings={settings}
-        onUpdateSettings={handleUpdateSettings}
-      />
+        onUpdateSettings={handleUpdateSettings} trigger="parent" />
 
       <header className="fixed top-0 left-0 right-0 h-16 bg-glass backdrop-blur-3xl border-b border-custom-border z-[90] flex items-center justify-between px-4 md:hidden select-none">
         <Link to="/" className="flex items-center gap-2 font-bold text-base text-fg cursor-pointer">
           <div className="w-7 h-7 bg-accent rounded-lg grid place-items-center text-bg">
-            <Play fill="currentColor" size={12} className="ml-0.5" />
+            <Play size={12} className="ml-0.5" trigger="parent" />
           </div>
           <span>TeraBox Player</span>
         </Link>
         <div className="flex items-center gap-1">
 
           <Link to="/history" className="p-2 text-muted hover:text-accent hover:bg-surface-elevated rounded-xl transition-all" aria-label="Watch history">
-            <History size={20} />
+            <History size={20} trigger="parent" />
           </Link>
           <Link to="/profile" className="p-2 text-muted hover:text-accent hover:bg-surface-elevated rounded-xl transition-all" aria-label="Profile">
-            <User size={20} />
+            <User size={20} trigger="parent" />
           </Link>
           <Link to="/settings" className="p-2 text-muted hover:text-accent hover:bg-surface-elevated rounded-xl transition-all" aria-label="Settings">
-            <Settings size={20} />
+            <Settings size={20} trigger="parent" />
           </Link>
         </div>
       </header>
 
-      <main className={`flex-1 ${sidebarCollapsed ? 'md:ml-20' : 'md:ml-64'} transition-all duration-300 p-4 pt-24 md:p-10 w-full min-h-screen pb-28 md:pb-10 box-border flex flex-col`}>
-        <div className="max-w-[1400px] w-full mx-auto flex-1 flex flex-col">
+      <main className={`flex-1 min-w-0 ${sidebarCollapsed ? 'md:ml-20' : 'md:ml-64'} transition-all duration-300 p-4 pt-24 md:p-10 min-h-screen pb-28 md:pb-10 box-border flex flex-col`}>
+        <div className="max-w-[1400px] w-full min-w-0 mx-auto flex-1 flex flex-col">
           <Suspense fallback={<SuspenseFallback />}>
             <Routes>
               <Route path="/" element={
@@ -436,8 +434,7 @@ function AppShell() {
                   onShareVideo={setShareVideo}
                   currentUser={currentUser}
                   settings={settings}
-                  onUpdateSettings={handleUpdateSettings}
-                />
+                  onUpdateSettings={handleUpdateSettings} trigger="parent" />
               } />
               <Route path="/player/:id?" element={
                 <PlayerRouteWrapper
@@ -450,8 +447,7 @@ function AppShell() {
                   currentUser={currentUser}
                   onDeleteVideo={handleDeleteVideo}
                   onShareVideo={setShareVideo}
-                  settings={settings}
-                />
+                  settings={settings} trigger="parent" />
               } />
               <Route path="/discover" element={
                 <DiscoverView
@@ -463,11 +459,10 @@ function AppShell() {
                   onImportVideo={handleImportVideo}
                   currentUser={currentUser}
                   dbCategories={dbCategories}
-                  topCreators={topCreators}
-                />
+                  topCreators={topCreators} trigger="parent" />
               } />
               <Route path="/files" element={
-                <FilesView onPreviewImage={setPreviewImage} />
+                <FilesView onPreviewImage={setPreviewImage} trigger="parent" />
               } />
               <Route path="/library" element={
                 <LibraryView
@@ -475,24 +470,22 @@ function AppShell() {
                   onVideoSelect={handleVideoSelect}
                   onPreviewImage={setPreviewImage}
                   onDeleteVideo={handleDeleteVideo}
-                  onShareVideo={setShareVideo}
-                />
+                  onShareVideo={setShareVideo} trigger="parent" />
               } />
               <Route path="/profile" element={
-                <ProfileView videos={videos} history={history} currentUser={currentUser} userProfile={userProfile} onVideoSelect={handleVideoSelect} />
+                <ProfileView videos={videos} history={history} currentUser={currentUser} userProfile={userProfile} onVideoSelect={handleVideoSelect} trigger="parent" />
               } />
               <Route path="/settings" element={
-                <SettingsView settings={settings} onUpdateSettings={handleUpdateSettings} onResetData={onResetData} currentUser={currentUser} />
+                <SettingsView settings={settings} onUpdateSettings={handleUpdateSettings} onResetData={onResetData} currentUser={currentUser} trigger="parent" />
               } />
               <Route path="/history" element={
                 <HistoryView
                   history={history}
                   onClearHistory={handleClearAllHistory}
                   onRemoveItem={handleRemoveHistoryItem}
-                  onPlayVideo={handlePlayFromHistory}
-                />
+                  onPlayVideo={handlePlayFromHistory} trigger="parent" />
               } />
-              <Route path="*" element={<NotFoundView />} />
+              <Route path="*" element={<NotFoundView trigger="parent" />} />
             </Routes>
           </Suspense>
         </div>
@@ -502,7 +495,7 @@ function AppShell() {
         <div className="fixed inset-0 bg-bg/85 backdrop-blur-md z-[9999] flex items-center justify-center animate-fade-in p-4">
           <div className="glass-card p-8 rounded-2xl border border-custom-border max-w-sm w-full text-center flex flex-col items-center gap-6 shadow-glass animate-in fade-in zoom-in-95 duration-200">
             <div className="relative flex items-center justify-center w-16 h-16">
-              <Loader2 size={40} className="text-accent animate-spin" />
+              <Loader size={40} className="text-accent animate-spin" trigger="parent" />
               <div className="absolute inset-0 w-16 h-16 rounded-full border border-accent/20 animate-pulse"></div>
             </div>
             <div>
@@ -524,10 +517,10 @@ function AppShell() {
               className="absolute top-4 right-4 text-muted hover:text-fg rounded-full p-1 hover:bg-white/5 transition-all cursor-pointer"
               aria-label="Dismiss error"
             >
-              <X size={18} />
+              <CircleX size={18} trigger="parent" />
             </button>
             <div className="w-12 h-12 rounded-full bg-rose-500/10 border border-rose-500/20 grid place-items-center text-rose-400">
-              <AlertCircle size={24} />
+              <CircleAlert size={24} trigger="parent" />
             </div>
             <div>
               <h3 className="text-base font-bold text-fg mb-2">Resolution Failed</h3>
@@ -570,7 +563,7 @@ function AppShell() {
             className="absolute top-6 right-6 text-white/70 hover:text-white hover:bg-white/10 rounded-full p-2.5 transition-all cursor-pointer"
             aria-label="Close preview"
           >
-            <X size={24} />
+            <CircleX size={24} trigger="parent" />
           </button>
           <div
             className="max-w-4xl max-h-[85vh] flex flex-col items-center gap-4 animate-in fade-in zoom-in-95 duration-200 cursor-default"

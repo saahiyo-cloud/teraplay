@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Search, Filter, Layers } from 'lucide-react';
+import { Search, Filter, Layers } from 'kubai-icons-react/duotone';
 import { AnimatePresence } from 'framer-motion';
 import VideoCard from './VideoCard';
 
@@ -85,8 +85,8 @@ export default function LibraryView({ videos, onVideoSelect, onPreviewImage, onD
   const libraryOtherFiles = filtered.filter(v => !isVideoFile(v.title || v.name));
 
   return (
-    <div className="animate-fade-in flex-1 flex flex-col">
-      <header className="mb-6 md:mb-10 flex flex-col gap-4 md:gap-6">
+    <div className="animate-fade-in flex-1 min-w-0 w-full flex flex-col">
+      <header className="mb-6 md:mb-10 flex flex-col gap-4 md:gap-6 min-w-0">
         <h1 className="text-2xl md:text-4xl font-bold tracking-tight text-fg mb-0.5 flex items-baseline gap-2 select-none">
           <span>My Library</span>
           <span className="text-xs md:text-sm font-medium text-muted font-mono">({allCount} {allCount === 1 ? 'file' : 'files'})</span>
@@ -127,7 +127,7 @@ export default function LibraryView({ videos, onVideoSelect, onPreviewImage, onD
           {/* Search and Sort */}
           <div className="flex gap-2 md:gap-3 flex-1 lg:max-w-2xl mt-2 md:mt-0">
             <div className="flex-1 bg-surface border border-custom-border px-3 md:px-4 py-1 md:py-1.5 rounded-xl md:rounded-2xl text-fg text-sm flex items-center gap-2 md:gap-3 focus-within:border-accent transition-colors duration-200">
-              <Search className="text-muted shrink-0 w-[16px] h-[16px] md:w-[18px] md:h-[18px]" />
+              <Search className="text-muted shrink-0 w-[16px] h-[16px] md:w-[18px] md:h-[18px]" trigger="parent" />
               <input 
                 type="text" 
                 placeholder="Search your library..." 
@@ -142,7 +142,7 @@ export default function LibraryView({ videos, onVideoSelect, onPreviewImage, onD
               onClick={cycleSort} 
               aria-label="Sort library"
             >
-              <Filter className="shrink-0 w-[14px] h-[14px] md:w-[18px] md:h-[18px]" />
+              <Filter className="shrink-0 w-[14px] h-[14px] md:w-[18px] md:h-[18px]" trigger="parent" />
               <span className="hidden sm:inline">{getSortLabel()}</span>
               <span className="inline sm:hidden">{getSortLabel().replace('Sort: ', '')}</span>
             </button>
@@ -225,7 +225,7 @@ export default function LibraryView({ videos, onVideoSelect, onPreviewImage, onD
       ) : (
         <div className="flex-1 flex flex-col items-center justify-center py-24 px-6 text-center border border-dashed border-custom-border rounded-3xl bg-white/[0.01]">
           <div className="w-16 h-16 bg-surface-elevated border border-custom-border rounded-full grid place-items-center mb-6 text-muted">
-            <Layers size={28} />
+            <Layers size={28} trigger="parent" />
           </div>
           <h2 className="font-bold text-xl mb-2 text-fg">No items found</h2>
           <p className="text-muted text-sm max-w-xs leading-relaxed">

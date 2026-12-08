@@ -1,3 +1,4 @@
+import { matchResolvedFile } from './matchResolvedFile.js';
 import express from 'express';
 import cors from 'cors';
 import {
@@ -286,8 +287,43 @@ app.put('/user/profile', authMiddleware, async (req, res) => {
 });
 
 async function userCollection(req, res, keyFn) {
-  const data = await getJson(keyFn(req.user.uid), null);
+  const key = keyFn(req.user.uid);
+  const data = await getJson(key, null);
   res.json(data);
+
+  // Library videos imported under the old TeraPeek host need re-signing.
+  if (keyFn === keys.videos && data) {
+    const entries = Array.isArray(data)
+      ? data.map((v, i) => [i, v])
+      : Object.entries(data);
+    const stale = entries
+      .filter(([, v]) => v && typeof v === 'object' && needsUrlRefresh(v))
+      .slice(0, 5);
+    if (stale.length) {
+      setImmediate(async () => {
+        try {
+          await withLock(key, async () => {
+            const current = (await getJson(key, null));
+            if (!current) return;
+            let changed = false;
+            for (const [id, video] of stale) {
+              const live = Array.isArray(current) ? current[id] : current[id];
+              if (!live || !needsUrlRefresh(live)) continue;
+              const refreshed = await refreshSignedUrls(live);
+              if (refreshed && refreshed !== live) {
+                if (Array.isArray(current)) current[id] = refreshed;
+                else current[id] = refreshed;
+                changed = true;
+              }
+            }
+            if (changed) await setJson(key, current);
+          });
+        } catch (err) {
+          console.warn('[user/videos] background URL refresh failed:', err?.message || err);
+        }
+      });
+    }
+  }
 }
 
 async function putUserCollection(req, res, keyFn) {
@@ -343,6 +379,32 @@ app.get('/discover/videos', authMiddleware, async (_req, res) => {
   const data = await getJson(keys.discover, {});
   const list = Array.isArray(data) ? data : Object.values(data || {});
   res.json(list.filter((v) => v && v.id));
+
+  // Lazily re-sign dead TeraPeek / expired stream URLs without blocking the response.
+  const stale = list.filter((v) => v && needsUrlRefresh(v)).slice(0, 5);
+  if (stale.length) {
+    setImmediate(async () => {
+      try {
+        await withLock(keys.discover, async () => {
+          const discover = (await getJson(keys.discover, {})) || {};
+          let changed = false;
+          for (const item of stale) {
+            const id = String(item.id);
+            const current = discover[id];
+            if (!current || !needsUrlRefresh(current)) continue;
+            const refreshed = await refreshSignedUrls(current);
+            if (refreshed && refreshed !== current) {
+              discover[id] = refreshed;
+              changed = true;
+            }
+          }
+          if (changed) await setJson(keys.discover, discover);
+        });
+      } catch (err) {
+        console.warn('[discover] background URL refresh failed:', err?.message || err);
+      }
+    });
+  }
 });
 
 app.put('/discover/videos/:id', authMiddleware, async (req, res) => {
@@ -408,6 +470,64 @@ function isSignedUrlExpired(rawUrl) {
   }
 }
 
+function isDeadApiHost(rawUrl) {
+  if (!rawUrl) return false;
+  try {
+    const host = new URL(rawUrl).hostname.toLowerCase();
+    return (
+      host === 'api.tera-peek.in' ||
+      host === 'tera-peek.in' ||
+      host.endsWith('.tera-peek.in') ||
+      host === '13.233.255.207'
+    );
+  } catch {
+    return false;
+  }
+}
+
+function needsUrlRefresh(video) {
+  if (!video?.originalUrl) return false;
+  const urls = [video.videoUrl, video.downloadUrl, video.thumbnail];
+  if (urls.some((u) => !u)) return true;
+  if (urls.some((u) => isDeadApiHost(u))) return true;
+  if (isSignedUrlExpired(video.videoUrl)) return true;
+  return false;
+}
+
+async function getTerabridgeConfig() {
+  const config = await getJson(keys.config, null);
+  return {
+    apibase: (config?.apibase || process.env.TERABRIDGE_BASE || 'https://ship.biz.id').replace(/\/$/, ''),
+    apiKey: config?.apiKey || process.env.TERABRIDGE_API_KEY || '',
+  };
+}
+
+async function refreshSignedUrls(video) {
+  if (!video?.originalUrl) return video;
+  const { apibase, apiKey } = await getTerabridgeConfig();
+  if (!apiKey) return video;
+  try {
+    const upstream = await fetch(
+      `${apibase}/api/resolve?url=${encodeURIComponent(video.originalUrl)}&mode=stream`,
+      { headers: { Authorization: `Bearer ${apiKey}`, Accept: 'application/json' }, signal: AbortSignal.timeout(15000) }
+    );
+    if (!upstream.ok) return video;
+    const resolved = await upstream.json();
+    if (!Array.isArray(resolved?.files)) return video;
+    const match = matchResolvedFile(video, resolved.files);
+    if (!match) return null;
+    return {
+      ...video,
+      videoUrl: match.stream_url || video.videoUrl,
+      downloadUrl: match.dlink || video.downloadUrl,
+      thumbnail: match.thumbnails?.url2 || match.thumbnails?.url1 || video.thumbnail,
+      streamReady: match.stream_ready ?? video.streamReady,
+    };
+  } catch {
+    return video;
+  }
+}
+
 function sanitizeSharedVideo(video) {
   return {
     id: String(video.id),
@@ -439,6 +559,7 @@ app.post('/share', authMiddleware, async (req, res) => {
   res.json(shared);
 });
 
+const shareRefreshes = new Map();
 app.get('/share/:id', mediaRateLimit, async (req, res) => {
   const id = String(req.params.id);
   let shared = await getJson(keys.share(id), null);
@@ -452,41 +573,20 @@ app.get('/share/:id', mediaRateLimit, async (req, res) => {
     return res.status(404).json({ error: 'Shared video not found' });
   }
 
-  // Refresh expired signed stream/download URLs server-side if originalUrl is available
-  if (shared.originalUrl && (isSignedUrlExpired(shared.videoUrl) || !shared.videoUrl)) {
-    const config = await getJson(keys.config, null);
-    const apibase = (config?.apibase || process.env.TERABRIDGE_BASE || 'https://ship.biz.id').replace(/\/$/, '');
-    const apiKey = config?.apiKey || process.env.TERABRIDGE_API_KEY || '';
-    if (apiKey) {
-      try {
-        const ctrl = new AbortController();
-        const timer = setTimeout(() => ctrl.abort(), 15000);
-        const upstream = await fetch(
-          `${apibase}/api/resolve?url=${encodeURIComponent(shared.originalUrl)}&mode=stream`,
-          { headers: { Authorization: `Bearer ${apiKey}`, Accept: 'application/json' }, signal: ctrl.signal }
-        );
-        clearTimeout(timer);
-        if (upstream.ok) {
-          const resolved = await upstream.json();
-          const match = (resolved?.files || []).find(
-            (f) => String(f.fs_id) === id || f.filename === shared.title
-          ) || (resolved?.files || []).find((f) => !f.is_directory);
-          if (match) {
-            shared = {
-              ...shared,
-              videoUrl: match.stream_url || shared.videoUrl,
-              downloadUrl: match.dlink || shared.downloadUrl,
-              thumbnail: match.thumbnails?.url2 || match.thumbnails?.url1 || shared.thumbnail,
-            };
-            await setJson(keys.share(id), shared);
-          }
-        }
-      } catch {
-        // Return cached metadata if upstream refresh fails
-      }
+  // Refresh dead TeraPeek hosts / expired signed URLs server-side when originalUrl exists.
+  if (req.query.refresh === '1' || needsUrlRefresh(shared)) {
+    let pending = shareRefreshes.get(id);
+    if (!pending) {
+      pending = refreshSignedUrls(shared).then(async refreshed => {
+        if (refreshed && refreshed !== shared) await setJson(keys.share(id), refreshed);
+        return refreshed;
+      }).finally(() => shareRefreshes.delete(id));
+      shareRefreshes.set(id, pending);
     }
+    shared = await pending;
+    if (!shared) return res.status(410).json({ error: 'This file is no longer available.' });
   }
-
+  res.set('Cache-Control', 'no-store');
   res.json(sanitizeSharedVideo(shared));
 });
 

@@ -2,7 +2,8 @@ import * as React from "react"
 import { Menu as MenuPrimitive } from "@base-ui/react/menu"
 
 import { cn } from "@/lib/utils"
-import { ChevronRightIcon, CheckIcon } from "lucide-react"
+import { CircleCheck } from 'kubai-icons-react/duotone';
+import { ChevronRight } from 'kubai-icons-react';
 
 function DropdownMenu({
   ...props
@@ -114,7 +115,7 @@ function DropdownMenuSubTrigger({
       )}
       {...props}>
       {children}
-      <ChevronRightIcon className="ml-auto" />
+      <ChevronRight className="ml-auto" trigger="parent" />
     </MenuPrimitive.SubmenuTrigger>
   );
 }
@@ -163,7 +164,7 @@ function DropdownMenuCheckboxItem({
         className="pointer-events-none absolute right-2 flex items-center justify-center"
         data-slot="dropdown-menu-checkbox-item-indicator">
         <MenuPrimitive.CheckboxItemIndicator>
-          <CheckIcon />
+          <CircleCheck trigger="parent" />
         </MenuPrimitive.CheckboxItemIndicator>
       </span>
       {children}
@@ -196,7 +197,7 @@ function DropdownMenuRadioItem({
         className="pointer-events-none absolute right-2 flex items-center justify-center"
         data-slot="dropdown-menu-radio-item-indicator">
         <MenuPrimitive.RadioItemIndicator>
-          <CheckIcon />
+          <CircleCheck trigger="parent" />
         </MenuPrimitive.RadioItemIndicator>
       </span>
       {children}

@@ -10,7 +10,7 @@ export function setToken(token) {
   else localStorage.removeItem(TOKEN_KEY);
 }
 
-async function request(path, { method = 'GET', body, auth = true } = {}) {
+async function request(path, { method = 'GET', body, signal, auth = true } = {}) {
   const headers = { 'Content-Type': 'application/json' };
   if (auth) {
     const token = getToken();
@@ -18,6 +18,7 @@ async function request(path, { method = 'GET', body, auth = true } = {}) {
   }
   const res = await fetch(`${BACKEND_BASE}${path}`, {
     method,
+    signal,
     headers,
     body: body !== undefined ? JSON.stringify(body) : undefined,
   });
@@ -55,7 +56,7 @@ export const api = {
   getSettings: () => request('/user/settings'),
   putSettings: (body) => request('/user/settings', { method: 'PUT', body }),
 
-  getProgress: (videoId) => request(`/user/progress/${encodeURIComponent(videoId)}`),
+  getProgress: (videoId) => request(`/user/progress/${encodeURIComponent(videoId)}`, { signal: AbortSignal.timeout(15000) }),
   putProgress: (videoId, time) =>
     request(`/user/progress/${encodeURIComponent(videoId)}`, { method: 'PUT', body: { time } }),
   deleteProgress: (videoId) =>
@@ -80,10 +81,10 @@ export const api = {
     );
   },
   resolveMedia: (url, mode = 'download') =>
-    request(`/media/resolve?url=${encodeURIComponent(url)}&mode=${encodeURIComponent(mode)}`),
+    request(`/media/resolve?url=${encodeURIComponent(url)}&mode=${encodeURIComponent(mode)}`, { signal: AbortSignal.timeout(25000) }),
 
   createShare: (video) => request('/share', { method: 'POST', body: video }),
-  getShare: (id) => request(`/share/${encodeURIComponent(id)}`, { auth: false }),
+  getShare: (id, refresh = false) => request(`/share/${encodeURIComponent(id)}${refresh ? '?refresh=1' : ''}`, { auth: false, signal: AbortSignal.timeout(22000) }),
 
   resolveDownload: (url) =>
     request(`/media/resolve-download?url=${encodeURIComponent(url)}`),

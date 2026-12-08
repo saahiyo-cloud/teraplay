@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Link as LinkIcon, Clipboard, Zap, Play, X, User } from 'lucide-react';
+import { Link as LinkIcon, ClipboardPaste, Zap, Play, CircleX, User } from 'kubai-icons-react/duotone';
 import { AnimatePresence } from 'framer-motion';
 import VideoCard from './VideoCard';
 
@@ -105,7 +105,7 @@ export default function HomeView({ videos, userProfile, onVideoSelect, onFetch, 
               <img src={userProfile?.avatar || currentUser?.photoURL} alt="Profile" className="w-full h-full object-cover" />
             ) : (
               <div className="w-full h-full flex items-center justify-center text-muted">
-                <User size={22} />
+                <User size={22} trigger="parent" />
               </div>
             )}
           </div>
@@ -136,7 +136,7 @@ export default function HomeView({ videos, userProfile, onVideoSelect, onFetch, 
                   className="p-1.5 text-muted hover:text-fg hover:bg-surface-elevated rounded-full transition-all cursor-pointer shrink-0 mr-1"
                   title="Clear input"
                 >
-                  <X size={15} />
+                  <CircleX size={15} trigger="parent" />
                 </button>
               )}
               <button 
@@ -148,7 +148,7 @@ export default function HomeView({ videos, userProfile, onVideoSelect, onFetch, 
                   borderColor: pasteFeedback ? 'var(--color-accent)' : ''
                 }}
               >
-                <Clipboard size={14} />
+                <ClipboardPaste size={14} trigger="parent" />
                 <span>{pasteFeedback ? 'Copied!' : 'Paste'}</span>
               </button>
             </div>
@@ -157,7 +157,7 @@ export default function HomeView({ videos, userProfile, onVideoSelect, onFetch, 
               type="submit" 
               className="w-full md:w-auto flex items-center justify-center gap-2 px-5 py-2.5 md:py-2.5 bg-accent text-bg rounded-lg md:rounded-full font-bold text-xs md:text-sm shadow-[0_4px_12px_var(--color-accent-muted)] hover:-translate-y-0.5 hover:shadow-[0_8px_20px_var(--color-accent-muted)] transition-all cursor-pointer shrink-0"
             >
-              <Zap size={16} fill="currentColor" />
+              <Zap size={16} trigger="parent" />
               <span>Fetch Video</span>
             </button>
           </div>
@@ -237,7 +237,7 @@ export default function HomeView({ videos, userProfile, onVideoSelect, onFetch, 
         {recentlyAdded.length === 0 ? (
           <div className="flex-1 flex flex-col items-center justify-center p-12 border border-dashed border-custom-border rounded-3xl bg-surface/50 text-center gap-4 animate-fade-in select-none">
             <div className="w-16 h-16 rounded-full bg-accent/10 border border-accent/20 grid place-items-center text-accent">
-              <Play size={24} className="ml-0.5" />
+              <Play size={24} className="ml-0.5" trigger="parent" />
             </div>
             <div>
               <h3 className="font-bold text-base text-fg">No Videos Imported Yet</h3>

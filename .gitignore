@@ -32,3 +32,5 @@ scripts/service-account-key.json
 # Sync file
 SYNC.md
 sync.md
+
+scripts

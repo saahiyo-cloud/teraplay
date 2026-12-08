@@ -1,18 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
-import { 
-  User, 
-  Mail, 
-  Shield, 
-  Check, 
-  PlayCircle, 
-  Clock, 
-  Heart, 
-  Activity,
-  Camera,
-  X
-} from 'lucide-react';
+import { User, Mail, Shield, CircleCheck, Play, Clock, Heart, Activity, Camera, CircleX } from 'kubai-icons-react/duotone';
 import { api } from '../lib/api';
 
 const PRESET_AVATARS = [
@@ -158,7 +147,7 @@ export default function ProfileView({ videos = [], history = [], currentUser, us
           <div className="glass-card p-6 flex flex-col items-center border border-custom-border rounded-2xl relative overflow-hidden h-full">
             {/* Tier Badge */}
             <div className="absolute top-4 right-4 text-accent bg-accent-muted border border-accent/20 px-2 py-0.5 rounded-lg text-[9px] font-extrabold tracking-wider uppercase flex items-center gap-1 select-none">
-              <Shield size={10} fill="currentColor" />
+              <Shield size={10} trigger="parent" />
               <span>{profile.tier}</span>
             </div>
 
@@ -170,7 +159,7 @@ export default function ProfileView({ videos = [], history = [], currentUser, us
             >
               <img src={avatar || profile.avatar} alt="User Avatar" className="w-full h-full object-cover rounded-full group-hover/avatar:scale-105 transition-transform duration-200 pointer-events-none" />
               <div className="absolute inset-0 bg-black/40 rounded-full flex flex-col items-center justify-center opacity-0 group-hover/avatar:opacity-100 transition-opacity duration-200 text-[10px] font-semibold text-white pointer-events-none">
-                <Camera size={16} className="mb-0.5" />
+                <Camera size={16} className="mb-0.5" trigger="parent" />
                 <span>Change</span>
               </div>
             </div>
@@ -204,7 +193,7 @@ export default function ProfileView({ videos = [], history = [], currentUser, us
           {/* Stats Grid */}
           <div className="grid grid-cols-3 gap-3 md:gap-4">
             <div className="glass-card p-3 md:p-5 border border-custom-border rounded-xl md:rounded-2xl flex flex-col items-center text-center gap-1.5 md:gap-2 hover:-translate-y-0.5 transition-all duration-200">
-              <PlayCircle className="text-accent shrink-0 w-[20px] h-[20px] md:w-[22px] md:h-[22px]" />
+              <Play className="text-accent shrink-0 w-[20px] h-[20px] md:w-[22px] md:h-[22px]" trigger="parent" />
               <div>
                 <div className="text-lg md:text-3xl font-mono font-bold text-fg leading-tight">{history.length}</div>
                 <div className="text-[8px] md:text-[10px] text-muted font-semibold mt-0.5 md:mt-1 uppercase tracking-wider block whitespace-nowrap">Total Streamed</div>
@@ -212,7 +201,7 @@ export default function ProfileView({ videos = [], history = [], currentUser, us
             </div>
 
             <div className="glass-card p-3 md:p-5 border border-custom-border rounded-xl md:rounded-2xl flex flex-col items-center text-center gap-1.5 md:gap-2 hover:-translate-y-0.5 transition-all duration-200">
-              <Clock className="text-accent shrink-0 w-[20px] h-[20px] md:w-[22px] md:h-[22px]" />
+              <Clock className="text-accent shrink-0 w-[20px] h-[20px] md:w-[22px] md:h-[22px]" trigger="parent" />
               <div>
                 <div className="text-lg md:text-3xl font-mono font-bold text-fg leading-tight">{formattedPlayback}</div>
                 <div className="text-[8px] md:text-[10px] text-muted font-semibold mt-0.5 md:mt-1 uppercase tracking-wider block whitespace-nowrap">Playback Time</div>
@@ -220,7 +209,7 @@ export default function ProfileView({ videos = [], history = [], currentUser, us
             </div>
 
             <div className="glass-card p-3 md:p-5 border border-custom-border rounded-xl md:rounded-2xl flex flex-col items-center text-center gap-1.5 md:gap-2 hover:-translate-y-0.5 transition-all duration-200">
-              <Heart className="text-accent shrink-0 w-[20px] h-[20px] md:w-[22px] md:h-[22px]" />
+              <Heart className="text-accent shrink-0 w-[20px] h-[20px] md:w-[22px] md:h-[22px]" trigger="parent" />
               <div>
                 <div className="text-lg md:text-3xl font-mono font-bold text-fg leading-tight">{favoriteVideosCount}</div>
                 <div className="text-[8px] md:text-[10px] text-muted font-semibold mt-0.5 md:mt-1 uppercase tracking-wider block whitespace-nowrap">Saved Favorites</div>
@@ -236,7 +225,7 @@ export default function ProfileView({ videos = [], history = [], currentUser, us
                 <div className="flex flex-col gap-2">
                   <label htmlFor="nickname" className="text-xs font-semibold text-muted uppercase tracking-wider select-none">Nickname</label>
                   <div className="bg-surface border border-custom-border px-4 py-2.5 rounded-xl text-fg text-sm flex items-center gap-3 focus-within:border-accent transition-colors duration-200">
-                    <User size={16} className="text-muted shrink-0" />
+                    <User size={16} className="text-muted shrink-0" trigger="parent" />
                     <input 
                       type="text" 
                       id="nickname"
@@ -251,7 +240,7 @@ export default function ProfileView({ videos = [], history = [], currentUser, us
                 <div className="flex flex-col gap-2 opacity-60">
                   <label htmlFor="email" className="text-xs font-semibold text-muted uppercase tracking-wider select-none">Email Address</label>
                   <div className="bg-surface border border-custom-border px-4 py-2.5 rounded-xl text-muted text-sm flex items-center gap-3 select-none">
-                    <Mail size={16} className="shrink-0" />
+                    <Mail size={16} className="shrink-0" trigger="parent" />
                     <input 
                       type="email" 
                       id="email"
@@ -267,7 +256,7 @@ export default function ProfileView({ videos = [], history = [], currentUser, us
               <div className="flex flex-col gap-2">
                 <label htmlFor="avatarUrl" className="text-xs font-semibold text-muted uppercase tracking-wider select-none">Custom Avatar URL (Optional)</label>
                 <div className="bg-surface border border-custom-border px-4 py-2.5 rounded-xl text-fg text-sm flex items-center gap-3 focus-within:border-accent transition-colors duration-200">
-                  <User size={16} className="text-muted shrink-0" />
+                  <User size={16} className="text-muted shrink-0" trigger="parent" />
                   <input 
                     type="text" 
                     id="avatarUrl"
@@ -284,7 +273,7 @@ export default function ProfileView({ videos = [], history = [], currentUser, us
                   type="submit" 
                   className="flex items-center justify-center gap-2 px-6 py-2.5 bg-accent text-bg rounded-xl font-semibold shadow-[0_4px_12px_var(--color-accent-muted)] hover:opacity-95 transition-all cursor-pointer text-sm"
                 >
-                  {saveFeedback ? <Check size={18} /> : null}
+                  {saveFeedback ? <CircleCheck size={18} trigger="parent" /> : null}
                   <span>{saveFeedback ? 'Changes Saved' : 'Save Changes'}</span>
                 </button>
                 {saveFeedback && (
@@ -327,7 +316,7 @@ export default function ProfileView({ videos = [], history = [], currentUser, us
                           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" 
                         />
                         <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity duration-200 flex items-center justify-center">
-                          <PlayCircle size={20} className="text-accent" />
+                          <Play size={20} className="text-accent" trigger="parent" />
                         </div>
                         <div className="absolute bottom-0 left-0 w-full h-0.5 bg-white/10">
                           <div className="h-full bg-accent" style={{ width: `${item.progress}%` }}></div>
@@ -366,7 +355,7 @@ export default function ProfileView({ videos = [], history = [], currentUser, us
               className="absolute top-4 right-4 text-muted hover:text-fg rounded-full p-1.5 hover:bg-white/5 transition-all cursor-pointer"
               aria-label="Close modal"
             >
-              <X size={18} />
+              <CircleX size={18} trigger="parent" />
             </button>
             
             <div>
@@ -391,7 +380,7 @@ export default function ProfileView({ videos = [], history = [], currentUser, us
                     <img src={item.url} alt={item.name} className="w-full h-full object-cover" />
                     {isSelected && (
                       <div className="absolute inset-0 bg-accent/20 flex items-center justify-center">
-                        <Check size={20} className="stroke-[3.5] text-fg" />
+                        <CircleCheck size={20} className="stroke-[3.5] text-fg" trigger="parent" />
                       </div>
                     )}
                   </button>

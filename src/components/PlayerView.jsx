@@ -1,11 +1,9 @@
+import { matchResolvedFile } from '../../server/src/matchResolvedFile.js';
 import React, { useRef, useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Hls from 'hls.js';
-import { 
-  ChevronLeft, Play, Pause, RotateCcw, Volume2, VolumeX, Maximize2, Minimize2,
-  Download, Heart, Share2, Copy, SkipForward,
-  HelpCircle, Check, AlertCircle, X, Trash2, ChevronDown
-} from 'lucide-react';
+import { Play, Pause, RotateCcw, Volume, VolumeX, Maximize, Minimize, Download, Heart, Share, Copy, SkipForward, CircleHelp, CircleCheck, CircleAlert, CircleX, Trash } from 'kubai-icons-react/duotone';
+import { ChevronLeft, ChevronDown } from 'kubai-icons-react';
 import { api } from '../lib/api';
 import { useAuth } from '../contexts/AuthContext';
 import {
@@ -14,6 +12,85 @@ import {
   DropdownMenuContent,
   DropdownMenuItem
 } from "@/components/ui/dropdown-menu";
+
+async function sniffMpegTs(url) {
+  if (!url) return false;
+  try {
+    const res = await fetch(url, { headers: { Range: 'bytes=0-187' }, cache: 'no-store', signal: AbortSignal.timeout(5000) });
+    if (!res.ok && res.status !== 206) return false;
+    const reader = res.body.getReader();
+    const { value: buf } = await reader.read();
+    await reader.cancel();
+    // MPEG-TS packets are 188 bytes starting with sync byte 0x47
+    return buf?.[0] === 0x47;
+  } catch {
+    return false;
+  }
+}
+
+// mpegts.js honors MediaDataSource.hasAudio only for FLV — TS demux always
+// emits AAC. TeraBox dlinks often ship tiny/corrupt AAC frames that crash
+// Chrome (~1s in). Swallow audio SourceBuffers so video-only MSE survives.
+function installMpegTsAudioBlocker() {
+  const targets = [typeof MediaSource !== 'undefined' && MediaSource, typeof globalThis.ManagedMediaSource !== 'undefined' && globalThis.ManagedMediaSource]
+    .filter(Boolean);
+  if (!targets.length) return () => {};
+
+  const makeNoopSourceBuffer = () => {
+    const listeners = Object.create(null);
+    const emit = (type) => {
+      for (const fn of listeners[type] || []) {
+        try { fn(); } catch {}
+      }
+    };
+    return {
+      updating: false,
+      buffered: { length: 0, start: () => 0, end: () => 0 },
+      timestampOffset: 0,
+      appendWindowStart: 0,
+      appendWindowEnd: Infinity,
+      mode: 'segments',
+      appendBuffer() {
+        this.updating = true;
+        queueMicrotask(() => { this.updating = false; emit('updateend'); });
+      },
+      remove() {
+        this.updating = true;
+        queueMicrotask(() => { this.updating = false; emit('updateend'); });
+      },
+      abort() {},
+      changeType() {},
+      addEventListener(type, fn) {
+        (listeners[type] || (listeners[type] = [])).push(fn);
+      },
+      removeEventListener(type, fn) {
+        listeners[type] = (listeners[type] || []).filter((f) => f !== fn);
+      },
+      dispatchEvent() { return true; },
+    };
+  };
+
+  const originals = targets.map((MS) => {
+    const orig = MS.prototype.addSourceBuffer;
+    MS.prototype.addSourceBuffer = function patchedAddSourceBuffer(type) {
+      const isAudioOnly =
+        /^audio\//i.test(type) ||
+        (/mp4a\./i.test(type) && !/(avc1|avc3|hvc1|hev1|av01|vp09|vp8|vp9)/i.test(type));
+      if (isAudioOnly) {
+        console.warn('[PlayerView] dropping audio SourceBuffer (broken TeraBox AAC):', type);
+        return makeNoopSourceBuffer();
+      }
+      return orig.call(this, type);
+    };
+    return { MS, orig };
+  });
+
+  return () => {
+    for (const { MS, orig } of originals) {
+      MS.prototype.addSourceBuffer = orig;
+    }
+  };
+}
 
 // Only rewrite TeraBridge/API hosts — never CDN edges (freeterabox, etc.).
 // With REDIRECT_SEGMENTS=true the playlist keeps CDN segment URLs; rewriting
@@ -35,8 +112,36 @@ function shouldRewriteToApiBase(hostname, apiBaseHost) {
   return false;
 }
 
+function withBrowserFmp4(rawUrl, baseForRelative) {
+  // Ask TeraBridge to remux standalone MP4 clips → CMAF fMP4 for hls.js / MSE.
+  // Must run even when apiBase is still empty — otherwise the browser gets the
+  // APK-style progressive-MP4 playlist and hls.js fails immediately.
+  if (!rawUrl) return rawUrl;
+  try {
+    const urlObj = new URL(rawUrl, baseForRelative || 'https://ship.biz.id');
+    const path = urlObj.pathname || '';
+    if (
+      path.includes('/api/stream/manifest') ||
+      path.includes('/api/stream/playlist') ||
+      path.includes('/api/stream/segment')
+    ) {
+      if (!urlObj.searchParams.has('fmt')) {
+        urlObj.searchParams.set('fmt', 'fmp4');
+      }
+    }
+    // Preserve relative inputs as absolute only when we had to invent a base.
+    if (!baseForRelative && !/^https?:\/\//i.test(rawUrl) && rawUrl.startsWith('/')) {
+      return `${urlObj.pathname}${urlObj.search}${urlObj.hash}`;
+    }
+    return urlObj.toString();
+  } catch {
+    return rawUrl;
+  }
+}
+
 function rewriteApiUrl(rawUrl, apiBase) {
-  if (!rawUrl || !apiBase) return rawUrl;
+  if (!rawUrl) return rawUrl;
+  if (!apiBase) return withBrowserFmp4(rawUrl);
   try {
     const apiBaseUrl = new URL(apiBase);
     let urlObj;
@@ -50,13 +155,14 @@ function rewriteApiUrl(rawUrl, apiBase) {
     }
     if (!shouldRewriteToApiBase(urlObj.hostname, apiBaseUrl.hostname)) {
       // Always hand HLS.js an absolute URL (relative would hit the SPA origin)
-      return wasRelative ? urlObj.toString() : rawUrl;
+      const abs = wasRelative ? urlObj.toString() : rawUrl;
+      return withBrowserFmp4(abs, apiBase);
     }
     urlObj.protocol = apiBaseUrl.protocol;
     urlObj.host = apiBaseUrl.host;
-    return urlObj.toString();
+    return withBrowserFmp4(urlObj.toString(), apiBase);
   } catch {
-    return rawUrl;
+    return withBrowserFmp4(rawUrl, apiBase || undefined);
   }
 }
 
@@ -102,17 +208,6 @@ class CustomLoader extends Hls.DefaultConfig.loader {
 const HLS_DEBUG = false;
 const hlsLog = (...args) => { if (HLS_DEBUG) console.log(...args); };
 
-function isSignedUrlExpired(rawUrl) {
-  if (!rawUrl) return false;
-  try {
-    const exp = Number(new URL(rawUrl, 'http://localhost').searchParams.get('exp'));
-    if (!exp) return false;
-    return Date.now() / 1000 >= exp - 60;
-  } catch {
-    return false;
-  }
-}
-
 export default function PlayerView({ video, relatedVideos, onVideoSelect, onBack, onToggleFavorite, onUpdateVideo, onIncrementViewsAndPlays, currentUser, onDeleteVideo, onShareVideo, settings = { autoplay: true, rememberProgress: true, resolution: 'auto' } }) {
   const { apiBase } = useAuth();
   const activeApiBase = apiBase || '';
@@ -122,45 +217,52 @@ export default function PlayerView({ video, relatedVideos, onVideoSelect, onBack
   settingsRef.current = settings;
 
   const [streamOverride, setStreamOverride] = useState(null);
-  const reResolvedForIdRef = useRef(null);
-  const activeVideoUrl = (streamOverride?.id === video.id ? streamOverride.videoUrl : null) ?? video.videoUrl;
-  const activeDownloadUrl = (streamOverride?.id === video.id ? streamOverride.downloadUrl : null) ?? video.downloadUrl;
+  const recoveryUsedRef = useRef(false);
+  const recoveredAtRef = useRef(null);
+  const mountedRef = useRef(true);
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => { mountedRef.current = false; };
+  }, []);
+  const activeVideoUrl = streamOverride ? streamOverride.videoUrl : video.videoUrl;
+  const activeDownloadUrl = streamOverride ? streamOverride.downloadUrl : video.downloadUrl;
 
-  const refreshStreamUrls = useCallback(async () => {
-    if (!video.originalUrl && currentUser) return false;
+  const rememberPlayhead = () => {
+    const position = videoRef.current?.currentTime;
+    if (position > 0 && !pendingSeekRef.current) pendingSeekRef.current = position;
+  };
+
+  const refreshStreamUrls = async () => {
     try {
-      let fresh = null;
+      let fresh;
       if (currentUser && video.originalUrl) {
-        const data = await api.resolveMedia(video.originalUrl, 'stream');
-        const match = (data?.files || []).find(
-          (f) => String(f.fs_id) === String(video.id) || f.filename === video.title
-        ) || (data?.files || []).find((f) => !f.is_directory);
-        if (match) {
-          fresh = {
-            videoUrl: match.stream_url || video.videoUrl,
-            downloadUrl: match.dlink || video.downloadUrl,
-          };
-        }
-      } else if (!currentUser && video.id) {
-        const shared = await api.getShare(video.id);
-        if (shared?.videoUrl || shared?.downloadUrl) {
-          fresh = {
-            videoUrl: shared.videoUrl || video.videoUrl,
-            downloadUrl: shared.downloadUrl || video.downloadUrl,
-          };
-        }
+        const response = await api.resolveMedia(video.originalUrl, 'stream');
+        if (!Array.isArray(response?.files)) return 'failed';
+        const file = matchResolvedFile(video, response.files);
+        if (!file) return 'missing';
+        fresh = { videoUrl: file.stream_url, downloadUrl: file.dlink };
+      } else {
+        fresh = await api.getShare(video.id, true);
       }
-      if (!fresh) return false;
-      setStreamOverride({ id: video.id, ...fresh });
-      if (onUpdateVideo && currentUser) {
-        onUpdateVideo({ ...video, ...fresh });
-      }
-      return true;
+      if (!mountedRef.current) return 'failed';
+      const videoUrl = fresh?.videoUrl !== activeVideoUrl ? fresh?.videoUrl : null;
+      const downloadUrl = fresh?.downloadUrl || activeDownloadUrl;
+      if (!videoUrl && (!downloadUrl || downloadUrl === activeDownloadUrl)) return 'failed';
+      rememberPlayhead();
+      fallbackLockRef.current = false;
+      fallbackAppliedRef.current = false;
+      setIsUsingFallback(false);
+      setMpegTsUrl(null);
+      setFallbackSrc(null);
+      setVideoError(null);
+      recoveredAtRef.current = pendingSeekRef.current || 0;
+      setStreamOverride({ videoUrl, downloadUrl });
+      if (currentUser && onUpdateVideo) onUpdateVideo({ ...video, videoUrl: fresh.videoUrl, downloadUrl });
+      return 'refreshed';
     } catch (err) {
-      console.warn('[PlayerView] Failed to refresh stream URLs:', err);
-      return false;
+      return err.status === 410 ? 'missing' : 'failed';
     }
-  }, [video, currentUser, onUpdateVideo]);
+  };
 
   const videoRef = useRef(null);
   const containerRef = useRef(null);
@@ -208,14 +310,12 @@ export default function PlayerView({ video, relatedVideos, onVideoSelect, onBack
   // Buffering / loading
   const [isBuffering, setIsBuffering] = useState(false);
   const [isInitialLoading, setIsInitialLoading] = useState(true);
-  const [bufferingResolution, setBufferingResolution] = useState('');
 
-  // Quality switch tracking — suppresses false buffering overlays during HLS level transitions
-  const qualitySwitchingRef = useRef(false);
   const bufferDebounceRef = useRef(null);
 
   // Quality / resolution
-  const [currentResolution, setCurrentResolution] = useState(video.resolution || 'Auto');
+  const preferredQualityRef = useRef(null);
+  const [currentResolution, setCurrentResolution] = useState('Auto');
   const [activeResolution, setActiveResolution] = useState('');
   const [showQualityMenu, setShowQualityMenu] = useState(false);
   const [qualities, setQualities] = useState([]);
@@ -247,10 +347,12 @@ export default function PlayerView({ video, relatedVideos, onVideoSelect, onBack
     playTrackedRef.current = false;
   }, [video.id]);
 
-  // When TeraBox serves fMP4 chunks disguised as HLS .ts, fall back to progressive MP4.
+  // When TeraBox serves fMP4 chunks disguised as HLS .ts, fall back to progressive MP4 / MPEG-TS.
   const [isUsingFallback, setIsUsingFallback] = useState(false);
   // Resolved CDN URL for progressive fallback (skip ship 307 hop).
   const [fallbackSrc, setFallbackSrc] = useState(null);
+  // MPEG-TS progressive URL — played via mpegts.js (native <video> cannot demux TS).
+  const [mpegTsUrl, setMpegTsUrl] = useState(null);
   // Bump to remount <video> after HLS→progressive so MSE state cannot wedge loads.
   const [mediaEpoch, setMediaEpoch] = useState(0);
   const [retryKey, setRetryKey] = useState(0);
@@ -261,8 +363,14 @@ export default function PlayerView({ video, relatedVideos, onVideoSelect, onBack
   const pendingSeekRef = useRef(0);
   const fallbackLockRef = useRef(false);
   const fallbackAppliedRef = useRef(false);
+  const mpegtsRef = useRef(null);
   const mediaRecoveriesRef = useRef(0);
+  const frameStallRef = useRef({ lastFrames: 0, lastTime: 0, ticks: 0 });
   const [isTranscoding, setIsTranscoding] = useState(false);
+  // Prefer TeraBridge browser HLS (fmt=fmp4 remux). Progressive MP4 is fallback
+  // only — proxy throughput through the VPS is too low for smooth progressive play.
+  const [hlsOnlyForId, setHlsOnlyForId] = useState(null);
+  const directFirst = false;
   
   const controlsTimeoutRef = useRef(null);
   const actionTimeoutRef = useRef(null);
@@ -277,6 +385,7 @@ export default function PlayerView({ video, relatedVideos, onVideoSelect, onBack
   const toggleMuteRef = useRef(null);
 
   const saveProgress = (time, duration) => {
+    if (!settingsRef.current.rememberProgress || !progressRestoredRef.current || pendingSeekRef.current > 0) return;
     if (!duration || isNaN(duration) || duration <= 0) return;
     if (isNaN(time)) return;
     const pct = Math.round((time / duration) * 100);
@@ -305,7 +414,8 @@ export default function PlayerView({ video, relatedVideos, onVideoSelect, onBack
 
   // Sync resolution when active video changes
   useEffect(() => {
-    setCurrentResolution(video.resolution || 'Auto');
+    preferredQualityRef.current = null;
+    setCurrentResolution('Auto');
     setQualities([]);
     setShowQualityMenu(false);
     setIsBuffering(false);
@@ -314,20 +424,46 @@ export default function PlayerView({ video, relatedVideos, onVideoSelect, onBack
     setVideoError(null);
     setIsUsingFallback(false);
     setFallbackSrc(null);
+    setMpegTsUrl(null);
     setMediaEpoch(0);
     setIsTranscoding(false);
     progressRestoredRef.current = false;
+    frameStallRef.current = { lastFrames: 0, lastTime: 0, ticks: 0 };
     pendingSeekRef.current = 0;
     mediaRecoveriesRef.current = 0;
     wantAutoplayRef.current = true;
-    if (reResolvedForIdRef.current !== video.id) {
-      setStreamOverride(null);
-    }
-    if (isSignedUrlExpired(video.videoUrl) && reResolvedForIdRef.current !== video.id) {
-      reResolvedForIdRef.current = video.id;
-      refreshStreamUrls();
-    }
   }, [video.id]);
+
+  const applyPendingSeek = useCallback(() => {
+    const el = videoRef.current;
+    const target = pendingSeekRef.current;
+    if (!el || !target || el.readyState < 1 || !(el.duration > 0)) return;
+    try {
+      el.currentTime = Math.min(target, el.duration);
+      pendingSeekRef.current = 0;
+      lastSavedTimeRef.current = el.currentTime;
+    } catch { /* Retry when the element becomes seekable. */ }
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    const restore = async () => {
+      let time = 0;
+      if (settings.rememberProgress) {
+        try {
+          time = Number(currentUser ? (await api.getProgress(video.id))?.time
+            : localStorage.getItem(`progress_${video.id}`));
+        } catch { /* Playback remains available offline. */ }
+      }
+      if (cancelled) return;
+      if (progressRestoredRef.current) return;
+      progressRestoredRef.current = true;
+      if (time > 5 && !pendingSeekRef.current) pendingSeekRef.current = time;
+      applyPendingSeek();
+    };
+    restore();
+    return () => { cancelled = true; };
+  }, [video.id, currentUser, settings.rememberProgress, applyPendingSeek]);
 
   // Reset fallback lock during render when video id changes (Strict Mode safe).
   const fallbackLockVideoRef = useRef(video.id);
@@ -469,13 +605,13 @@ export default function PlayerView({ video, relatedVideos, onVideoSelect, onBack
     if (!videoElement) return;
 
     let hls = null;
-    let abrUnlockTimer = null;
-    let bufferedForAbr = 0;
     let disposed = false;
     wantAutoplayRef.current = true;
     mutedAutoplayToastRef.current = false;
     setIsPlaying(false);
     setIsInitialLoading(true);
+    setActiveResolution('');
+    setQualities([]);
 
     let fallbackStarted = false;
     let transcodePollTimer = null;
@@ -533,16 +669,13 @@ export default function PlayerView({ video, relatedVideos, onVideoSelect, onBack
     videoElement.addEventListener('seeked', resumeIfWanted);
     videoElement.addEventListener('loadeddata', resumeIfWanted);
 
-    const playDirect = (reason) => {
+    const playDirect = (reason, { sniff = true } = {}) => {
       const direct = activeDownloadUrl;
       if (fallbackLockRef.current || fallbackStarted) return;
+      rememberPlayhead();
       fallbackLockRef.current = true;
       fallbackStarted = true;
-      console.warn('[PlayerView] Falling back to direct MP4:', reason, direct);
-      if (abrUnlockTimer) {
-        clearTimeout(abrUnlockTimer);
-        abrUnlockTimer = null;
-      }
+      console.warn('[PlayerView] Falling back to progressive download:', reason, direct);
       if (hls) {
         try { hls.destroy(); } catch {}
         hls = null;
@@ -554,19 +687,64 @@ export default function PlayerView({ video, relatedVideos, onVideoSelect, onBack
         setIsInitialLoading(false);
         return;
       }
-      // Use ship /api/download (proxied with TeraBox cookies). Resolving to the
-      // raw freeterabox CDN URL fails with 403 / MEDIA_ERR_SRC_NOT_SUPPORTED
-      // because the browser has no upstream cookies.
+      // Use ship /api/download (proxied with TeraBox cookies). Some hosts return
+      // progressive MP4; others return MPEG-TS labeled as video/mp4 — sniff first.
       const proxied = rewriteApiUrl(direct, apiBaseRef.current);
       setIsInitialLoading(true);
       if (fallbackAppliedRef.current) return;
       fallbackAppliedRef.current = true;
-      setFallbackSrc(proxied);
       setIsUsingFallback(true);
-      setMediaEpoch((n) => (n > 0 ? n : 1));
+      if (!sniff) {
+        // Start immediately; handleVideoError sniffs for MPEG-TS if the browser rejects it.
+        setMpegTsUrl(null);
+        setFallbackSrc(proxied);
+        setMediaEpoch((n) => (n > 0 ? n : 1));
+        return;
+      }
+      sniffMpegTs(proxied).then((isTs) => {
+        if (disposed) return;
+        if (isTs) {
+          console.warn('[PlayerView] Download payload is MPEG-TS — routing through mpegts.js');
+          setFallbackSrc(null);
+          setMpegTsUrl(proxied);
+        } else {
+          setMpegTsUrl(null);
+          setFallbackSrc(proxied);
+        }
+        setMediaEpoch((n) => (n > 0 ? n : 1));
+      }).catch(() => {
+        if (disposed) return;
+        setMpegTsUrl(null);
+        setFallbackSrc(proxied);
+        setMediaEpoch((n) => (n > 0 ? n : 1));
+      });
     };
 
-    if (activeVideoUrl) {
+    let recovering = false;
+    const recoverLink = async reason => {
+      if (disposed || recovering || fallbackStarted) return;
+      recovering = true;
+      let outcome = 'failed';
+      if (!recoveryUsedRef.current) {
+        recoveryUsedRef.current = true;
+        outcome = await refreshStreamUrls();
+      }
+      if (disposed || outcome === 'refreshed') return;
+      if (outcome !== 'missing' && activeDownloadUrl) {
+        playDirect(reason);
+      } else {
+        setVideoError(outcome === 'missing' ? 'This file is no longer available.' : 'The stream could not be refreshed. Retry playback.');
+        setIsInitialLoading(false);
+        setIsBuffering(false);
+      }
+    };
+    const nativeError = () => recoverLink('Native stream failed');
+    const expires = Number(new URLSearchParams((activeVideoUrl || '').split('?')[1]).get('exp'));
+    if (expires && expires <= Date.now() / 1000 && !recoveryUsedRef.current) {
+      queueMicrotask(() => recoverLink('Expired stream'));
+    } else if (directFirst) {
+      playDirect('direct MP4 first', { sniff: false });
+    } else if (activeVideoUrl) {
       if (Hls.isSupported()) {
         const apiBaseNow = apiBaseRef.current;
         // Prefer starting near a saved resume point so ABR fills the right window.
@@ -595,7 +773,7 @@ export default function PlayerView({ video, relatedVideos, onVideoSelect, onBack
         };
 
         hls = new Hls({
-          maxMaxBufferLength: 60,
+          maxMaxBufferLength: 90,
           maxBufferLength: 30,
           maxBufferSize: 60 * 1000 * 1000,
           maxBufferHole: 0.5,
@@ -608,15 +786,16 @@ export default function PlayerView({ video, relatedVideos, onVideoSelect, onBack
           abrBandWidthUpFactor: 0.55,
           abrBandWidthFactor: 0.9,
           testBandwidth: false,
-          manifestLoadingTimeOut: 5000,
+          manifestLoadingTimeOut: 8000,
           manifestLoadingMaxRetry: 4,
           manifestLoadingRetryDelay: 500,
-          levelLoadingTimeOut: 5000,
+          levelLoadingTimeOut: 10000,
           levelLoadingMaxRetry: 4,
           levelLoadingRetryDelay: 500,
-          fragLoadingTimeOut: 3500,
+          // Cold proxy+remux can exceed 3.5s; abort/retry storms cause buffer holes.
+          fragLoadingTimeOut: 15000,
           fragLoadingMaxRetry: 6,
-          fragLoadingRetryDelay: 500,
+          fragLoadingRetryDelay: 750,
           loader: CustomLoader,
           fLoader: CustomLoader,
           pLoader: CustomLoader,
@@ -627,123 +806,59 @@ export default function PlayerView({ video, relatedVideos, onVideoSelect, onBack
         hls.attachMedia(videoElement);
         hlsRef.current = hls;
 
-        const unlockAbr = () => {
-          if (!hls) return;
-          const savedRes = (settings.resolution || 'auto').toLowerCase();
-          if (savedRes !== 'auto') return;
-          if (hls.autoLevelEnabled) return;
-          hls.currentLevel = -1;
-          hlsLog('[PlayerView][HLS] ABR unlocked after stable start');
-        };
 
         hls.on(Hls.Events.MANIFEST_PARSED, () => {
           hlsLog("[PlayerView][HLS] MANIFEST_PARSED levels:", hls.levels?.length);
           setIsTranscoding(false);
           transcodeAttempts = 0;
-          const levels = hls.levels.map((level, index) => {
-            let name = level.name;
-            if (!name || /^level\s+\d+$/i.test(name.trim())) {
-              if (level.height) {
-                name = `${level.height}p`;
-              } else if (level.bitrate) {
-                name = level.bitrate > 1000000 
-                  ? `${(level.bitrate / 1000000).toFixed(1)} Mbps` 
-                  : `${Math.round(level.bitrate / 1000)} kbps`;
-              } else if (video.resolution) {
-                name = video.resolution;
-              } else {
-                name = name || `Level ${index}`;
-              }
-            }
-            return { id: index, name };
-          });
-          
-          const seen = new Set();
-          const uniqueQualities = [];
-          
-          uniqueQualities.push({ id: -1, name: "Auto" });
-          seen.add("Auto");
-          
-          levels.forEach(lvl => {
-            if (!seen.has(lvl.name)) {
-              uniqueQualities.push(lvl);
-              seen.add(lvl.name);
-            }
-          });
-          
-          setQualities(uniqueQualities);
-          setCurrentResolution("Auto");
-          
-          const activeLvlName = levels[hls.currentLevel]?.name || levels[0]?.name || '';
-          setActiveResolution(activeLvlName);
 
-          const savedRes = settings.resolution || 'auto';
-          const resHeightMap = { '4k': 2160, '1080p': 1080, '720p': 720, '480p': 480 };
-          const targetHeight = resHeightMap[savedRes];
-          if (targetHeight) {
-            const matchIdx = hls.levels.findIndex(l => l.height && Math.abs(l.height - targetHeight) < targetHeight * 0.25);
-            if (matchIdx >= 0) {
-              hls.currentLevel = matchIdx;
-              const matched = hls.levels[matchIdx];
-              const mName = matched.name || `${matched.height}p`;
-              setCurrentResolution(mName);
-              setActiveResolution(mName);
-            } else {
-              hls.currentLevel = 0;
-              abrUnlockTimer = setTimeout(unlockAbr, 5000);
+          // Build menu from real HLS levels. Dedupe by measured height so fake
+          // 720↔1080 twins (identical encodes) don't appear as two choices.
+          const byHeight = new Map();
+          hls.levels.forEach((level, index) => {
+            const height = level.height || 0;
+            const bitrate = level.bitrate || 0;
+            const nameFromAttr = (level.name || '').replace(/^"|"$/g, '');
+            const name = height
+              ? `${height}p`
+              : (nameFromAttr && !/^level\s+\d+$/i.test(nameFromAttr)
+                ? nameFromAttr
+                : (bitrate
+                  ? (bitrate > 1000000
+                    ? `${(bitrate / 1000000).toFixed(1)} Mbps`
+                    : `${Math.round(bitrate / 1000)} kbps`)
+                  : `Level ${index}`));
+            const key = height > 0 ? `h:${height}` : `i:${index}`;
+            const prev = byHeight.get(key);
+            // Prefer higher bitrate when height collides; keep first index otherwise.
+            if (!prev || bitrate > (prev.bitrate || 0)) {
+              byHeight.set(key, { id: index, name, height, bitrate });
             }
-          } else {
-            hls.currentLevel = 0;
-            abrUnlockTimer = setTimeout(unlockAbr, 5000);
-          }
-          
+          });
+          const uniqueQualities = [
+            { id: -1, name: 'Auto' },
+            ...[...byHeight.values()].sort((a, b) => (a.height || a.id) - (b.height || b.id)),
+          ];
+          setQualities(uniqueQualities);
+
+          const preferred = preferredQualityRef.current || settingsRef.current.resolution || 'auto';
+          const selected = uniqueQualities.find(q => q.name.toLowerCase() === preferred.toLowerCase());
+          const level = selected?.id ?? -1;
+          hls.startLevel = level;
+          hls.loadLevel = level;
+          setCurrentResolution(selected?.name || 'Auto');
+
           playSafe(videoElement);
         });
 
-        hls.on(Hls.Events.LEVEL_SWITCHING, (event, data) => {
-          hlsLog("[PlayerView][HLS] LEVEL_SWITCHING to level:", data.level);
-          qualitySwitchingRef.current = true;
-        });
-
-        hls.on(Hls.Events.LEVEL_SWITCHED, (event, data) => {
-          hlsLog("[PlayerView][HLS] LEVEL_SWITCHED event. Level Index:", data.level);
-          const currentLevel = hls.levels[data.level];
-          if (currentLevel) {
-            let name = currentLevel.name;
-            if (!name || /^level\s+\d+$/i.test(name.trim())) {
-              if (currentLevel.height) {
-                name = `${currentLevel.height}p`;
-              } else if (currentLevel.bitrate) {
-                name = currentLevel.bitrate > 1000000 
-                  ? `${(currentLevel.bitrate / 1000000).toFixed(1)} Mbps` 
-                  : `${Math.round(currentLevel.bitrate / 1000)} kbps`;
-              } else if (video.resolution) {
-                name = video.resolution;
-              } else {
-                name = name || `Level ${data.level}`;
-              }
-            }
-            setActiveResolution(name);
-            if (hls.autoLevelEnabled) {
-              setBufferingResolution(name);
-            }
-          }
-        });
-
-        hls.on(Hls.Events.FRAG_BUFFERED, () => {
-          bufferedForAbr += 1;
-          if (bufferedForAbr >= 2) unlockAbr();
-          if (qualitySwitchingRef.current) {
-            qualitySwitchingRef.current = false;
-            if (bufferDebounceRef.current) {
-              clearTimeout(bufferDebounceRef.current);
-              bufferDebounceRef.current = null;
-            }
-            setIsBuffering(false);
-          }
-        });
 
         hls.on(Hls.Events.ERROR, (event, data) => {
+          const status = data.response?.code || data.networkDetails?.status;
+          if ([401, 403, 410].includes(status)) {
+            hls?.stopLoad();
+            recoverLink(`Expired media link (${status})`);
+            return;
+          }
           const parseFail =
             data.details === Hls.ErrorDetails.FRAG_PARSING_ERROR ||
             data.details === Hls.ErrorDetails.BUFFER_APPEND_ERROR;
@@ -761,10 +876,6 @@ export default function PlayerView({ video, relatedVideos, onVideoSelect, onBack
           }
 
           if (!data.fatal) {
-            if (qualitySwitchingRef.current) {
-              hlsLog("[PlayerView][HLS] Non-fatal error during quality switch (suppressed):", data.details);
-              return;
-            }
             return;
           }
           switch (data.type) {
@@ -774,24 +885,11 @@ export default function PlayerView({ video, relatedVideos, onVideoSelect, onBack
                 scheduleTranscodePoll();
                 break;
               }
-              if ((code === 401 || code === 403 || code === 410) && reResolvedForIdRef.current !== video.id) {
-                reResolvedForIdRef.current = video.id;
-                refreshStreamUrls().then((ok) => {
-                  if (!ok && activeDownloadUrl) playDirect(`HLS ${code}`);
-                });
-                break;
-              }
-              // Back off; prefer lowest tier before another storm.
-              try { hls.nextLoadLevel = 0; } catch {}
-              const delay = code === 429 ? 2500 : Math.min(4000, 400 * (1 + mediaRecoveriesRef.current));
-              console.warn("HLS fatal network error, recovering in", delay, "ms:", data.details, code || '');
-              setTimeout(() => {
-                try { hls.startLoad(); } catch {}
-              }, delay);
+              // hls.js has already exhausted its request retries on a fatal error.
+              recoverLink(`HLS network error ${code}`);
               break;
             }
             case Hls.ErrorTypes.MEDIA_ERROR:
-              qualitySwitchingRef.current = false;
               if (mediaRecoveriesRef.current < 2) {
                 mediaRecoveriesRef.current += 1;
                 console.warn("HLS fatal media error — recoverMediaError attempt", mediaRecoveriesRef.current, data.details);
@@ -803,7 +901,6 @@ export default function PlayerView({ video, relatedVideos, onVideoSelect, onBack
               break;
             default:
               console.error("HLS fatal unrecoverable error:", data.details || data);
-              qualitySwitchingRef.current = false;
               if (video.downloadUrl) {
                 playDirect('fatal HLS error');
               } else {
@@ -814,28 +911,34 @@ export default function PlayerView({ video, relatedVideos, onVideoSelect, onBack
         });
       } else if (videoElement.canPlayType('application/vnd.apple.mpegurl')) {
         // Native Safari / iOS — rely on server EXT-X-MAP rewrite.
+        videoElement.addEventListener('error', nativeError);
         videoElement.setAttribute('playsinline', 'true');
         videoElement.src = rewriteApiUrl(activeVideoUrl, apiBaseRef.current);
         videoElement.load();
         playSafe(videoElement);
+      } else {
+        playDirect('HLS unavailable in this browser');
       }
     } else if (activeDownloadUrl) {
-      playDirect('no HLS url');
+      queueMicrotask(() => { if (!disposed) playDirect('no HLS url'); });
+    } else {
+      setVideoError('This video has no available stream.');
+      setIsInitialLoading(false);
     }
 
     setCurrentTime(0);
 
     return () => {
       disposed = true;
+      videoElement.removeEventListener('error', nativeError);
       if (!fallbackAppliedRef.current) fallbackLockRef.current = false;
       wantAutoplayRef.current = false;
       videoElement.removeEventListener('canplay', resumeIfWanted);
       videoElement.removeEventListener('seeked', resumeIfWanted);
       videoElement.removeEventListener('loadeddata', resumeIfWanted);
-      if (videoElement && settingsRef.current?.rememberProgress) {
+      if (videoElement.currentTime > 0 && settingsRef.current?.rememberProgress) {
         saveProgress(videoElement.currentTime, videoElement.duration);
       }
-      if (abrUnlockTimer) clearTimeout(abrUnlockTimer);
       if (transcodePollTimer) clearTimeout(transcodePollTimer);
       if (hls) {
         hls.destroy();
@@ -847,7 +950,7 @@ export default function PlayerView({ video, relatedVideos, onVideoSelect, onBack
       }
     };
     // apiBase is read via ref — remounting on apiBase change aborts in-flight manifest/play.
-  }, [activeVideoUrl, activeDownloadUrl, video.id, retryKey]);
+  }, [activeVideoUrl, activeDownloadUrl, video.id, retryKey, directFirst]);
 
   // Progressive MP4 fallback: remounted <video> + React `src`.
   // Do NOT call load() here — it aborts the browser's in-flight download
@@ -912,7 +1015,7 @@ export default function PlayerView({ video, relatedVideos, onVideoSelect, onBack
       el.removeEventListener('loadeddata', tryPlay);
       el.removeEventListener('seeked', tryPlay);
     };
-  }, [isUsingFallback, video.id, video.downloadUrl, video.videoUrl]);
+  }, [isUsingFallback, mediaEpoch, video.id, activeDownloadUrl, activeVideoUrl]);
 
   const resetControlsTimer = () => {
     setShowControls(true);
@@ -980,13 +1083,54 @@ export default function PlayerView({ video, relatedVideos, onVideoSelect, onBack
 
   const handleTimeUpdate = () => {
     if (videoRef.current) {
-      const ct = videoRef.current.currentTime;
-      const dur = videoRef.current.duration;
+      const el = videoRef.current;
+      const ct = el.currentTime;
+      const dur = el.duration;
       setCurrentTime(ct);
+      if (recoveredAtRef.current !== null && ct >= recoveredAtRef.current + 10 && !el.seeking && !el.paused) {
+        recoveryUsedRef.current = false;
+        recoveredAtRef.current = null;
+      }
 
       if (Math.abs(ct - lastSavedTimeRef.current) >= 5) {
         lastSavedTimeRef.current = ct;
         saveProgress(ct, dur);
+      }
+
+      // Detect frozen picture while the media clock (scrubber) keeps moving.
+      const hls = hlsRef.current;
+      if (hls && !el.paused && !el.seeking && el.readyState >= 2) {
+        const q = typeof el.getVideoPlaybackQuality === 'function'
+          ? el.getVideoPlaybackQuality()
+          : null;
+        const frames = q?.totalVideoFrames
+          ?? el.webkitDecodedFrameCount
+          ?? 0;
+        const prev = frameStallRef.current;
+        if (frames > 0 && ct > prev.lastTime + 0.35) {
+          if (frames <= prev.lastFrames) {
+            prev.ticks += 1;
+            if (prev.ticks >= 3) {
+              const cur = hls.currentLevel;
+              const nextCap = Math.max(0, (cur >= 0 ? cur : hls.autoLevelCapping) - 1);
+              if (hls.autoLevelEnabled && cur > 0) {
+                hls.autoLevelCapping = nextCap;
+              }
+              if (mediaRecoveriesRef.current < 3) {
+                mediaRecoveriesRef.current += 1;
+                try { hls.recoverMediaError(); } catch {}
+              }
+              prev.ticks = 0;
+            }
+          } else {
+            prev.ticks = 0;
+          }
+          prev.lastFrames = frames;
+          prev.lastTime = ct;
+        } else if (frames > prev.lastFrames) {
+          prev.lastFrames = frames;
+          prev.ticks = 0;
+        }
       }
     }
   };
@@ -1012,6 +1156,11 @@ export default function PlayerView({ video, relatedVideos, onVideoSelect, onBack
     }
   };
 
+  const syncDecodedResolution = () => {
+    const height = videoRef.current?.videoHeight;
+    if (height > 0) setActiveResolution(height + 'p');
+  };
+
   const handleLoadedMetadata = async () => {
     if (videoRef.current) {
       // Restore playback rate
@@ -1032,30 +1181,8 @@ export default function PlayerView({ video, relatedVideos, onVideoSelect, onBack
           }
         }
       }
-      if (!hlsRef.current && videoRef.current.videoHeight) {
-        setActiveResolution(`${videoRef.current.videoHeight}p`);
-      }
-      // Prefetch saved position but DON'T seek yet — seeking into an unbuffered
-      // range right as autoplay starts stalls the player at t=0 forever.
-      if (settings.rememberProgress && !progressRestoredRef.current) {
-        let savedTime = 0;
-        if (currentUser) {
-          try {
-            const data = await api.getProgress(video.id);
-            if (data?.time != null) {
-              savedTime = parseFloat(data.time || '0');
-            }
-          } catch (e) {
-            console.error("Failed to restore progress from database:", e);
-          }
-        } else {
-          savedTime = parseFloat(localStorage.getItem(`progress_${video.id}`) || '0');
-        }
-
-        if (savedTime > 5 && savedTime < (dur || Infinity) * 0.95) {
-          pendingSeekRef.current = savedTime;
-        }
-      }
+      syncDecodedResolution();
+      applyPendingSeek();
     }
   };
 
@@ -1063,6 +1190,8 @@ export default function PlayerView({ video, relatedVideos, onVideoSelect, onBack
     if (!videoRef.current || !duration) return;
     const clickPercent = parseFloat(e.target.value);
     const newTime = (clickPercent / 100) * duration;
+    progressRestoredRef.current = true;
+    pendingSeekRef.current = 0;
     videoRef.current.currentTime = newTime;
     setCurrentTime(newTime);
     resetControlsTimer();
@@ -1204,74 +1333,23 @@ export default function PlayerView({ video, relatedVideos, onVideoSelect, onBack
     }
   };
 
-  // ── Production-grade HLS Quality Switcher (Zero-Stall) ──
-  // Uses `nextLoadLevel` which tells HLS.js: "load the NEXT segment at this
-  // quality, but keep playing the existing buffer at the OLD quality until
-  // then." This means:
-  //   - NO buffer flush
-  //   - NO playback interruption
-  //   - NO seeking
-  //   - The old quality keeps playing seamlessly until new segments arrive
-  // This is how YouTube, Netflix, and all production players work.
+  // HLS quality switcher — manual picks LOCK loadLevel so ABR cannot undo them.
+  // Auto re-enables ABR with a soft-decode height cap (≤720p).
   const handleQualityChange = (quality) => {
-    const qName = typeof quality === 'string' ? quality : quality.name;
-    if (qName === currentResolution) return;
-    
+    const hls = hlsRef.current;
+    if (!hls || !quality) return;
+    const auto = quality.id === -1;
+    if (!auto && !hls.levels[quality.id]) return;
+    preferredQualityRef.current = quality.name;
+    setCurrentResolution(quality.name);
     setShowQualityMenu(false);
-    setCurrentResolution(qName);
-    
-    if (hlsRef.current && typeof quality === 'object' && quality.id !== undefined) {
-      // Mark transition so we suppress any false buffering events
-      qualitySwitchingRef.current = true;
-      
-      if (quality.id === -1) {
-        // "Auto" — re-enable ABR controller, let it pick the best level
-        hlsRef.current.nextLoadLevel = -1;  // ABR picks next segment quality
-        hlsRef.current.loadLevel = -1;       // Unlock load level
-        hlsRef.current.nextLevel = -1;       // Unlock next level
-        // Remove any capping so ABR can use all levels
-        hlsRef.current.autoLevelCapping = -1;
-      } else {
-        // Manual quality selection:
-        // nextLoadLevel = changes quality for the NEXT segment to be loaded.
-        // The existing buffered segments at the old quality keep playing.
-        // Zero stall. Zero flush. Zero gap.
-        hlsRef.current.nextLoadLevel = quality.id;
-        // Briefly raise the ABR floor so an unlocked Auto path won't instantly
-        // downgrade after the user picked a higher tier.
-        const lvl = hlsRef.current.levels?.[quality.id];
-        if (lvl?.bitrate) {
-          const prevMin = hlsRef.current.minAutoBitrate || 0;
-          hlsRef.current.minAutoBitrate = Math.max(prevMin, Math.floor(lvl.bitrate * 0.85));
-          setTimeout(() => {
-            if (hlsRef.current) hlsRef.current.minAutoBitrate = prevMin;
-          }, 8000);
-        }
-      }
-      
-      hlsLog(`[PlayerView][HLS] Quality switch requested: ${qName} (level ${quality.id}) via nextLoadLevel (no buffer flush)`);
-      
-      // Safety timeout: clear the flag if FRAG_BUFFERED doesn't fire within 10s
-      setTimeout(() => {
-        if (qualitySwitchingRef.current) {
-          hlsLog("[PlayerView][HLS] Quality switch safety timeout, clearing flag");
-          qualitySwitchingRef.current = false;
-        }
-      }, 10000);
-    }
-    // For non-HLS sources, just update the resolution label
+    hls.autoLevelCapping = -1;
+    // nextLevel schedules a switch at a segment boundary, preserving the playhead.
+    hls.nextLevel = quality.id;
   };
 
-  // ── Debounced buffering indicator ──
-  // During HLS quality switches, the video element fires rapid waiting/playing
-  // events as HLS.js flushes and refills the source buffer. A raw `waiting`
-  // handler would flash a full-screen overlay for 100–300ms, which looks broken.
-  // Instead, we debounce: only show the overlay after 750ms of continuous stall.
-  // During an active quality switch we suppress the overlay entirely.
+  // Show buffering only when a stall survives the debounce.
   const handleWaiting = () => {
-    // During a quality switch, HLS.js manages the buffer gap internally.
-    // Suppress the overlay — playback will resume once new segments arrive.
-    if (qualitySwitchingRef.current) return;
     
     // Debounce: only show overlay if the stall persists for 750ms.
     // Brief stalls (< 750ms) during normal playback are invisible to the user.
@@ -1280,7 +1358,6 @@ export default function PlayerView({ video, relatedVideos, onVideoSelect, onBack
       // Double-check the video is actually still waiting
       if (videoRef.current && videoRef.current.readyState < 3) {
         setIsBuffering(true);
-        setBufferingResolution('');
       }
       bufferDebounceRef.current = null;
     }, 750);
@@ -1296,80 +1373,84 @@ export default function PlayerView({ video, relatedVideos, onVideoSelect, onBack
     setIsPlaying(true);
     setIsInitialLoading(false);
 
-    // Resume saved position only after playback has actually started, so autoplay
-    // isn't killed by an early seek into cold buffer.
-    const seekTo = pendingSeekRef.current;
-    if (seekTo > 0 && !progressRestoredRef.current && videoRef.current) {
-      progressRestoredRef.current = true;
-      pendingSeekRef.current = 0;
-      const el = videoRef.current;
-      const hls = hlsRef.current;
-
-      const doSeek = () => {
-        const onSeeked = () => {
-          el.removeEventListener('seeked', onSeeked);
-          // After jumping into a cold range, nudge HLS to refill from there.
-          if (hls) {
-            try { hls.startLoad(seekTo); } catch {}
-          }
-          if (wantAutoplayRef.current) {
-            el.play().then(() => setIsPlaying(true)).catch(() => {});
-          }
-        };
-        el.addEventListener('seeked', onSeeked);
-        try {
-          el.currentTime = seekTo;
-        } catch {
-          el.removeEventListener('seeked', onSeeked);
-        }
-        lastSavedTimeRef.current = seekTo;
-      };
-
-      // Progressive: wait until seekable covers the target (moov / Range filled).
-      if (!hls && el.seekable && el.seekable.length > 0) {
-        const end = el.seekable.end(el.seekable.length - 1);
-        if (seekTo > end + 0.5) {
-          const onProgress = () => {
-            if (!el.seekable?.length) return;
-            if (seekTo <= el.seekable.end(el.seekable.length - 1) + 0.5) {
-              el.removeEventListener('progress', onProgress);
-              doSeek();
-            }
-          };
-          el.addEventListener('progress', onProgress);
-          setTimeout(() => {
-            el.removeEventListener('progress', onProgress);
-            doSeek();
-          }, 5000);
-          return;
-        }
-      }
-      doSeek();
-    }
+    applyPendingSeek();
   };
 
   const handleLoadedData = () => {
     setIsInitialLoading(false);
-    if (!hlsRef.current && videoRef.current && videoRef.current.videoHeight) {
-      setActiveResolution(`${videoRef.current.videoHeight}p`);
-    }
+    syncDecodedResolution();
   };
 
-  const handleVideoError = (e) => {
+  const handleVideoError = async () => {
     const videoElement = videoRef.current;
     if (!videoElement) return;
     
     console.error("Video element error:", videoElement.error);
     
-    // If HLS.js is active, let it handle its own errors. The native video element
-    // often fires misleading format support errors during source transitions.
-    if (hlsRef.current) {
+    // If HLS.js / mpegts.js is active, let them handle their own errors.
+    if (hlsRef.current || mpegtsRef.current || (isHlsActive && videoElement.canPlayType('application/vnd.apple.mpegurl'))) {
       return;
     }
     // Ignore abort/empty-src errors during fallback remount.
     if (videoElement.error?.code === 1) return;
     if (!videoElement.currentSrc && !videoElement.src) return;
+
+    if (isUsingFallback && !recoveryUsedRef.current && (video.originalUrl || !currentUser)) {
+      recoveryUsedRef.current = true;
+      const result = await refreshStreamUrls();
+      if (!mountedRef.current || result === 'refreshed') return;
+      if (result === 'missing') {
+        setVideoError('This file is no longer available.');
+        setIsInitialLoading(false);
+        return;
+      }
+    }
+
+    // Original file not playable here (e.g. HEVC upload) — try the HLS ladder once.
+    const tryHlsInstead = () => {
+      if (!directFirst || !activeVideoUrl) return false;
+      console.warn('[PlayerView] Direct MP4 rejected by browser — retrying via HLS');
+      fallbackLockRef.current = false;
+      fallbackAppliedRef.current = false;
+      setVideoError(null);
+      setFallbackSrc(null);
+      setMpegTsUrl(null);
+      setIsUsingFallback(false);
+      setIsInitialLoading(true);
+      setHlsOnlyForId(video.id);
+      setMediaEpoch((n) => n + 1);
+      return true;
+    };
     
+    // Native <video> rejected the progressive URL — often MPEG-TS mislabeled as MP4.
+    if (videoElement.error?.code === 4) {
+      const candidate = fallbackSrc || rewriteApiUrl(activeDownloadUrl, activeApiBase);
+      if (candidate && !mpegTsUrl) {
+        sniffMpegTs(candidate).then((isTs) => {
+          if (isTs) {
+            setVideoError(null);
+            setFallbackSrc(null);
+            setMpegTsUrl(candidate);
+            setIsUsingFallback(true);
+            setIsInitialLoading(true);
+            setMediaEpoch((n) => n + 1);
+            return;
+          }
+          if (tryHlsInstead()) return;
+          setVideoError('This stream format is not supported by the browser player.');
+          setIsBuffering(false);
+          setIsInitialLoading(false);
+        }).catch(() => {
+          if (tryHlsInstead()) return;
+          setVideoError('This stream format is not supported by the browser player.');
+          setIsBuffering(false);
+          setIsInitialLoading(false);
+        });
+        return;
+      }
+    }
+    if (videoElement.error?.code === 3 && tryHlsInstead()) return;
+
     let errorMsg = "Failed to load video stream.";
     if (videoElement.error) {
       switch (videoElement.error.code) {
@@ -1383,7 +1464,7 @@ export default function PlayerView({ video, relatedVideos, onVideoSelect, onBack
           errorMsg = "Video playback aborted due to a corruption problem or unsupported format.";
           break;
         case 4: // MEDIA_ERR_SRC_NOT_SUPPORTED
-          errorMsg = "Direct stream blocked by CDN (hotlink/cookie). Retrying via proxy…";
+          errorMsg = "This stream format is not supported by the browser player.";
           break;
         default:
           break;
@@ -1398,9 +1479,12 @@ export default function PlayerView({ video, relatedVideos, onVideoSelect, onBack
   const isHlsActive = !isUsingFallback && activeVideoUrl && (activeVideoUrl.includes('.m3u8') || activeVideoUrl.includes('/api/stream/manifest'));
   // When fallback is active, React must keep src on the direct MP4 — otherwise
   // a re-render resets it back to the HLS manifest and native playback fails.
-  const progressiveSrc = isUsingFallback
-    ? (fallbackSrc || activeDownloadUrl || activeVideoUrl)
-    : (!isHlsActive ? activeVideoUrl : undefined);
+  // MPEG-TS is played via mpegts.js MSE — leave <video src> empty in that mode.
+  const progressiveSrc = mpegTsUrl
+    ? undefined
+    : (isUsingFallback
+      ? (fallbackSrc || activeDownloadUrl || activeVideoUrl)
+      : (!isHlsActive ? activeVideoUrl : undefined));
   // fallbackSrc is already rewritten in playDirect — don't rewrite twice (string
   // churn would reassign <video src> and abort the download).
   const progressiveSrcResolved = !progressiveSrc
@@ -1408,6 +1492,107 @@ export default function PlayerView({ video, relatedVideos, onVideoSelect, onBack
     : (fallbackSrc && progressiveSrc === fallbackSrc
         ? fallbackSrc
         : rewriteApiUrl(progressiveSrc, activeApiBase));
+
+  // MPEG-TS progressive fallback (TeraBridge /api/download often returns TS).
+  // TeraBox dlinks ship broken AAC; mpegts.js ignores hasAudio:false for TS, so
+  // we also block audio SourceBuffers at the MSE layer.
+  useEffect(() => {
+    let cancelled = false;
+    let uninstallAudioBlocker = null;
+    const videoEl = videoRef.current;
+    if (!mpegTsUrl || !videoEl) {
+      if (!mpegTsUrl && mpegtsRef.current) {
+        try {
+          mpegtsRef.current.pause();
+          mpegtsRef.current.unload();
+          mpegtsRef.current.detachMediaElement();
+          mpegtsRef.current.destroy();
+        } catch {}
+        mpegtsRef.current = null;
+      }
+      return undefined;
+    }
+
+    const destroyPlayer = () => {
+      if (!mpegtsRef.current) return;
+      try {
+        mpegtsRef.current.pause();
+        mpegtsRef.current.unload();
+        mpegtsRef.current.detachMediaElement();
+        mpegtsRef.current.destroy();
+      } catch {}
+      mpegtsRef.current = null;
+    };
+
+    (async () => {
+      try {
+        const mpegts = (await import('mpegts.js')).default;
+        if (cancelled) return;
+        if (!mpegts?.isSupported?.()) {
+          setVideoError('MPEG-TS playback is not supported in this browser.');
+          setIsInitialLoading(false);
+          return;
+        }
+
+        uninstallAudioBlocker = installMpegTsAudioBlocker();
+        destroyPlayer();
+        videoEl.removeAttribute('src');
+        try { videoEl.load(); } catch {}
+
+        const player = mpegts.createPlayer(
+          {
+            type: 'mse',
+            isLive: false,
+            url: mpegTsUrl,
+            hasAudio: false,
+            hasVideo: true,
+          },
+          {
+            // Keep MSE on the main thread so the audio SourceBuffer blocker applies.
+            enableWorker: false,
+            enableWorkerForMSE: false,
+            enableStashBuffer: true,
+            stashInitialSize: 512 * 1024,
+            lazyLoad: false,
+            autoCleanupSourceBuffer: true,
+            fixAudioTimestampGap: true,
+          }
+        );
+        player.attachMediaElement(videoEl);
+        player.load();
+        mpegtsRef.current = player;
+        player.on(mpegts.Events.ERROR, (_type, detail) => {
+          console.error('[PlayerView][mpegts]', detail);
+          if (cancelled) return;
+          if (videoEl.videoWidth > 0 && videoEl.readyState >= 2 && !videoEl.error) return;
+          setVideoError('MPEG-TS fallback failed to play this stream.');
+          setIsInitialLoading(false);
+          setIsBuffering(false);
+        });
+
+        try {
+          await videoEl.play();
+          if (!cancelled) setIsPlaying(true);
+        } catch {}
+        if (!cancelled) {
+          setVideoError(null);
+          setIsInitialLoading(false);
+        }
+      } catch (err) {
+        console.error('[PlayerView] mpegts setup failed:', err);
+        if (!cancelled) {
+          setVideoError('Could not start MPEG-TS fallback player.');
+          setIsInitialLoading(false);
+        }
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+      destroyPlayer();
+      try { uninstallAudioBlocker?.(); } catch {}
+    };
+  }, [mpegTsUrl, mediaEpoch, video.id]);
   const progressPercent = duration ? (currentTime / duration) * 100 : 0;
 
   return (
@@ -1422,7 +1607,7 @@ export default function PlayerView({ video, relatedVideos, onVideoSelect, onBack
           className="w-10 h-10 md:w-12 md:h-12 rounded-full bg-black/50 backdrop-blur-md grid place-items-center text-white border border-white/10 hover:bg-black/80 hover:text-accent hover:-translate-x-1 transition-all cursor-pointer" 
           aria-label="Go back to home"
         >
-          <ChevronLeft size={20} className="md:w-6 md:h-6" />
+          <ChevronLeft size={20} className="md:w-6 md:h-6" trigger="parent" />
         </button>
       </div>
 
@@ -1442,7 +1627,7 @@ export default function PlayerView({ video, relatedVideos, onVideoSelect, onBack
           onError={handleVideoError}
           onWaiting={handleWaiting}
           onPlaying={handlePlaying}
-          onCanPlay={handlePlaying}
+          onResize={syncDecodedResolution}
           onLoadedData={handleLoadedData}
           playsInline
           preload="auto"
@@ -1452,7 +1637,7 @@ export default function PlayerView({ video, relatedVideos, onVideoSelect, onBack
         {clickAction && (
           <div className="absolute inset-0 flex items-center justify-center z-10 pointer-events-none select-none">
             <div className="w-20 h-20 rounded-full bg-black/55 backdrop-blur-md border border-white/10 flex items-center justify-center text-white animate-hud-ping">
-              {clickAction === 'play' ? <Play fill="currentColor" size={32} className="ml-1" /> : <Pause fill="currentColor" size={32} />}
+              {clickAction === 'play' ? <Play size={32} className="ml-1" trigger="parent" /> : <Pause size={32} trigger="parent" />}
             </div>
           </div>
         )}
@@ -1466,8 +1651,8 @@ export default function PlayerView({ video, relatedVideos, onVideoSelect, onBack
             <div className="flex flex-col items-center gap-1 animate-hud-ping">
               <div className="w-16 h-16 rounded-full bg-white/10 backdrop-blur-sm border border-white/20 grid place-items-center text-white">
                 {skipFeedback.dir === 'bwd'
-                  ? <RotateCcw size={26} />
-                  : <SkipForward size={26} />}
+                  ? <RotateCcw size={26} trigger="parent" />
+                  : <SkipForward size={26} trigger="parent" />}
               </div>
               <span className="text-white text-xs font-bold bg-black/50 px-2 py-0.5 rounded-full">
                 {skipFeedback.dir === 'bwd' ? '-10s' : '+10s'}
@@ -1507,7 +1692,7 @@ export default function PlayerView({ video, relatedVideos, onVideoSelect, onBack
           <div className="absolute inset-0 bg-black/85 backdrop-blur-sm z-30 flex flex-col items-center justify-center gap-4 animate-fade-in text-center">
             <div className="w-12 h-12 border-4 border-accent border-t-transparent rounded-full animate-spin"></div>
             <p className="text-sm font-semibold tracking-wide text-fg">
-              {bufferingResolution ? `Optimizing buffer for ${bufferingResolution}...` : 'Buffering stream...'}
+              Buffering stream...
             </p>
           </div>
         )}
@@ -1516,7 +1701,7 @@ export default function PlayerView({ video, relatedVideos, onVideoSelect, onBack
         {videoError && (
           <div className="absolute inset-0 bg-black/90 backdrop-blur-sm z-30 flex flex-col items-center justify-center p-6 text-center gap-4 animate-fade-in">
             <div className="w-12 h-12 rounded-full bg-rose-500/10 border border-rose-500/20 grid place-items-center text-rose-400 select-none">
-              <AlertCircle size={24} />
+              <CircleAlert size={24} trigger="parent" />
             </div>
             <div className="select-none">
               <h4 className="font-bold text-fg mb-1 text-sm md:text-base">Stream Loading Failed</h4>
@@ -1529,10 +1714,16 @@ export default function PlayerView({ video, relatedVideos, onVideoSelect, onBack
                   fallbackAppliedRef.current = false;
                   setIsUsingFallback(false);
                   setFallbackSrc(null);
+                  setMpegTsUrl(null);
                   setVideoError(null);
                   setIsInitialLoading(true);
-                  if (video.originalUrl) {
-                    await refreshStreamUrls();
+                  setHlsOnlyForId(null);
+                  rememberPlayhead();
+                  recoveryUsedRef.current = false;
+                  if (await refreshStreamUrls() === 'missing') {
+                    setVideoError('This file is no longer available.');
+                    setIsInitialLoading(false);
+                    return;
                   }
                   setMediaEpoch((n) => n + 1);
                   setRetryKey((n) => n + 1);
@@ -1611,13 +1802,13 @@ export default function PlayerView({ video, relatedVideos, onVideoSelect, onBack
           <div className="flex justify-between items-center w-full px-1">
             <div className="flex items-center gap-3.5 md:gap-6">
               <button onClick={() => skip(-10)} className="text-white hover:text-accent hover:scale-110 active:scale-95 transition-all cursor-pointer" aria-label="Rewind 10s">
-                <RotateCcw size={18} className="md:w-5 md:h-5" />
+                <RotateCcw size={18} className="md:w-5 md:h-5" trigger="parent" />
               </button>
               <button onClick={handlePlayPause} className="text-white hover:text-accent hover:scale-110 active:scale-95 transition-all cursor-pointer" aria-label={isPlaying ? 'Pause' : 'Play'}>
-                {isPlaying ? <Pause fill="currentColor" size={22} className="md:w-6 md:h-6" /> : <Play fill="currentColor" size={22} className="md:w-6 md:h-6" />}
+                {isPlaying ? <Pause size={22} className="md:w-6 md:h-6" trigger="parent" /> : <Play size={22} className="md:w-6 md:h-6" trigger="parent" />}
               </button>
               <button onClick={() => skip(10)} className="text-white hover:text-accent hover:scale-110 active:scale-95 transition-all cursor-pointer" aria-label="Forward 10s">
-                <SkipForward size={18} className="md:w-5 md:h-5" />
+                <SkipForward size={18} className="md:w-5 md:h-5" trigger="parent" />
               </button>
               
               <div className="text-xs md:text-sm font-mono text-white/95 whitespace-nowrap">
@@ -1637,8 +1828,8 @@ export default function PlayerView({ video, relatedVideos, onVideoSelect, onBack
                   aria-label={isMuted || volume === 0 ? 'Unmute' : 'Mute'}
                 >
                   {isMuted || volume === 0
-                    ? <VolumeX size={18} className="md:w-5 md:h-5" />
-                    : <Volume2 size={18} className="md:w-5 md:h-5" />}
+                    ? <VolumeX size={18} className="md:w-5 md:h-5" trigger="parent" />
+                    : <Volume size={18} className="md:w-5 md:h-5" trigger="parent" />}
                 </button>
                 <div
                   className="overflow-hidden transition-all duration-200"
@@ -1678,7 +1869,7 @@ export default function PlayerView({ video, relatedVideos, onVideoSelect, onBack
 
               {/* Resolution selection overlay selector */}
               <div className="relative">
-                {isHlsActive ? (
+                {isHlsActive && qualities.length > 0 ? (
                   <>
                     <button 
                       onClick={() => setShowQualityMenu(!showQualityMenu)} 
@@ -1699,27 +1890,18 @@ export default function PlayerView({ video, relatedVideos, onVideoSelect, onBack
                               className={`px-3 py-2 text-left rounded-lg text-xs font-semibold hover:bg-white/5 cursor-pointer flex items-center justify-between ${currentResolution === q.name ? 'text-accent' : 'text-fg'}`}
                             >
                               <span>{q.name}</span>
-                              {currentResolution === q.name && <Check size={12} />}
+                              {currentResolution === q.name && <CircleCheck size={12} trigger="parent" />}
                             </button>
                           ))
                         ) : (
-                          ['Auto', '720p', '480p', '360p'].map(res => (
-                            <button 
-                              key={res} 
-                              onClick={() => handleQualityChange(res)}
-                              className={`px-3 py-2 text-left rounded-lg text-xs font-semibold hover:bg-white/5 cursor-pointer flex items-center justify-between ${currentResolution === res ? 'text-accent' : 'text-fg'}`}
-                            >
-                              <span>{res}</span>
-                              {currentResolution === res && <Check size={12} />}
-                            </button>
-                          ))
+                          <div className="px-3 py-2 text-xs text-fg/50">Loading qualities…</div>
                         )}
                       </div>
                     )}
                   </>
                 ) : (
                   <div className="text-white/60 text-[11px] font-mono font-semibold px-2 py-0.5 rounded bg-white/5 select-none cursor-default">
-                    {activeResolution ? activeResolution.split(' ')[0] : (video.resolution ? video.resolution.split(' ')[0] : 'Original')}
+                    {activeResolution || 'Original'}
                   </div>
                 )}
               </div>
@@ -1730,7 +1912,7 @@ export default function PlayerView({ video, relatedVideos, onVideoSelect, onBack
                   <DropdownMenuTrigger render={
                     <button className="text-white hover:text-accent font-mono text-xs font-semibold cursor-pointer flex items-center gap-0.5 outline-none">
                       <span>{playbackRate.toFixed(1)}x</span>
-                      <ChevronDown size={12} className="opacity-70" />
+                      <ChevronDown size={12} className="opacity-70" trigger="parent" />
                     </button>
                   } />
                   <DropdownMenuContent align="end" side="top" className="w-20 bg-zinc-950 border border-white/10 rounded-xl overflow-hidden shadow-2xl p-1 flex flex-col z-[110]">
@@ -1741,7 +1923,7 @@ export default function PlayerView({ video, relatedVideos, onVideoSelect, onBack
                         className={`px-2.5 py-1.5 text-left hover:bg-white/10 w-full transition-colors flex items-center justify-between text-xs cursor-pointer rounded-md outline-none ${playbackRate === speed ? 'text-accent font-bold' : 'text-white/80'}`}
                       >
                         <span>{speed.toFixed(1)}x</span>
-                        {playbackRate === speed && <Check size={12} />}
+                        {playbackRate === speed && <CircleCheck size={12} trigger="parent" />}
                       </DropdownMenuItem>
                     ))}
                   </DropdownMenuContent>
@@ -1754,12 +1936,12 @@ export default function PlayerView({ video, relatedVideos, onVideoSelect, onBack
                 className="text-white hover:text-accent hover:scale-110 active:scale-95 transition-all cursor-pointer hidden md:block" 
                 aria-label="Keyboard shortcuts"
               >
-                <HelpCircle size={20} />
+                <CircleHelp size={20} trigger="parent" />
               </button>
 
               {/* Fullscreen toggle */}
               <button onClick={toggleFullscreen} className="text-white hover:text-accent hover:scale-110 active:scale-95 transition-all cursor-pointer" aria-label={isFullscreen ? 'Exit fullscreen' : 'Fullscreen'}>
-                {isFullscreen ? <Minimize2 size={20} /> : <Maximize2 size={20} />}
+                {isFullscreen ? <Minimize size={20} trigger="parent" /> : <Maximize size={20} trigger="parent" />}
               </button>
             </div>
           </div>
@@ -1772,13 +1954,15 @@ export default function PlayerView({ video, relatedVideos, onVideoSelect, onBack
           <h1 className="text-2xl font-bold leading-tight tracking-tight text-fg mb-4 break-words break-all">{video.title}</h1>
           <div className="flex gap-2 flex-wrap animate-fade-in">
             <span className="text-[11px] font-bold text-muted bg-surface-elevated border border-custom-border rounded-lg px-2.5 py-1 tracking-wider uppercase">
-              {activeResolution ? activeResolution.toUpperCase() : (video.resolution || 'AUTO')}
+              {activeResolution ? activeResolution.toUpperCase() : '�'}
             </span>
             <span className="text-[11px] font-bold text-muted bg-surface-elevated border border-custom-border rounded-lg px-2.5 py-1 tracking-wider uppercase">{video.size}</span>
             {isHlsActive ? (
               <span className="text-[11px] font-bold text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 rounded-lg px-2.5 py-1 tracking-wider uppercase">⚡ HLS Stream</span>
             ) : (
-              <span className="text-[11px] font-bold text-amber-400 bg-amber-500/10 border border-amber-500/20 rounded-lg px-2.5 py-1 tracking-wider uppercase">🔗 Direct Link {isUsingFallback ? '(Fallback)' : ''}</span>
+              <span className="text-[11px] font-bold text-amber-400 bg-amber-500/10 border border-amber-500/20 rounded-lg px-2.5 py-1 tracking-wider uppercase">
+                {mpegTsUrl ? '🔗 MPEG-TS Fallback' : (directFirst ? '🎬 Original MP4' : `🔗 Direct Link ${isUsingFallback ? '(Fallback)' : ''}`)}
+              </span>
             )}
           </div>
 
@@ -1810,7 +1994,7 @@ export default function PlayerView({ video, relatedVideos, onVideoSelect, onBack
                     className={`w-full px-3 py-2 text-left rounded-lg text-xs font-semibold transition-all hover:bg-white/5 cursor-pointer flex items-center justify-between ${video.category === cat || (!video.category && cat === 'General') ? 'text-accent bg-accent/5' : 'text-fg'}`}
                   >
                     <span>{cat}</span>
-                    {(video.category === cat || (!video.category && cat === 'General')) && <Check size={12} />}
+                    {(video.category === cat || (!video.category && cat === 'General')) && <CircleCheck size={12} trigger="parent" />}
                   </button>
                 ))}
               </div>
@@ -1828,7 +2012,7 @@ export default function PlayerView({ video, relatedVideos, onVideoSelect, onBack
             onClick={() => showToast('Download started', 'success')}
             className="flex items-center justify-center gap-2 p-3 rounded-xl bg-accent text-bg font-semibold text-xs shadow-[0_4px_12px_var(--color-accent-muted)] hover:shadow-[0_8px_20px_var(--color-accent-muted)] hover:-translate-y-0.5 transition-all cursor-pointer text-center select-none"
           >
-            <Download size={16} />
+            <Download size={16} trigger="parent" />
             <span>Download</span>
           </a>
 
@@ -1839,7 +2023,7 @@ export default function PlayerView({ video, relatedVideos, onVideoSelect, onBack
               showToast(video.favorite ? 'Removed from favorites' : 'Added to favorites', 'success');
             }}
           >
-            <Heart size={16} fill={video.favorite ? "currentColor" : "none"} />
+            <Heart size={16} fill={video.favorite ? "currentColor" : "none"} trigger="parent" />
             <span>{video.favorite ? 'Favorited' : 'Favorite'}</span>
           </button>
           
@@ -1847,7 +2031,7 @@ export default function PlayerView({ video, relatedVideos, onVideoSelect, onBack
             className="flex items-center justify-center gap-2 p-3 rounded-xl border border-custom-border bg-surface-elevated font-semibold text-xs text-fg hover:bg-custom-border hover:-translate-y-0.5 transition-all cursor-pointer"
             onClick={handleShare}
           >
-            <Share2 size={16} />
+            <Share size={16} trigger="parent" />
             <span>Share</span>
           </button>
           
@@ -1855,7 +2039,7 @@ export default function PlayerView({ video, relatedVideos, onVideoSelect, onBack
             className="flex items-center justify-center gap-2 p-3 rounded-xl border border-custom-border bg-surface-elevated font-semibold text-xs text-fg hover:bg-custom-border hover:-translate-y-0.5 transition-all cursor-pointer"
             onClick={handleCopyLink}
           >
-            <Copy size={16} />
+            <Copy size={16} trigger="parent" />
             <span>Copy Link</span>
           </button>
 
@@ -1863,7 +2047,7 @@ export default function PlayerView({ video, relatedVideos, onVideoSelect, onBack
             className="col-span-2 flex items-center justify-center gap-2 p-3 rounded-xl border border-rose-500/20 bg-rose-500/5 hover:bg-rose-500/10 font-semibold text-xs text-rose-400 hover:border-rose-500/30 transition-all cursor-pointer"
             onClick={() => onDeleteVideo && onDeleteVideo(video.id)}
           >
-            <Trash2 size={16} />
+            <Trash size={16} trigger="parent" />
             <span>Delete Video</span>
           </button>
         </div>
@@ -1933,3 +2117,4 @@ export default function PlayerView({ video, relatedVideos, onVideoSelect, onBack
     </div>
   );
 }
+

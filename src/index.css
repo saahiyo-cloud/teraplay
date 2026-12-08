@@ -126,6 +126,31 @@
   }
 }
 
+/* Kubai icons must inherit parent text color.
+   Do NOT use var(--color-muted) here: @theme maps it to surface-elevated (dark),
+   while .text-muted is patched to var(--muted) for readable grey text. Forcing
+   --color-muted on child SVGs made icons near-black on dark UI.
+   Many duotone glyphs also hardcode fill="#000"/"#fff" without --kd-b; remap those. */
+.kubai-icon {
+  color: inherit;
+}
+.kubai-icon.text-accent {
+  color: var(--accent);
+}
+.kubai-duotone {
+  --kd-b: color-mix(in srgb, currentColor 55%, transparent);
+}
+html.light .kubai-duotone,
+.light .kubai-duotone {
+  --kd-b: color-mix(in srgb, currentColor 40%, #fff);
+}
+.kubai-duotone [fill="#000"] {
+  fill: var(--kd-b) !important;
+}
+.kubai-duotone [fill="#fff"] {
+  fill: color-mix(in srgb, currentColor 85%, #fff) !important;
+}
+
 /* Visual system utility presets to keep code minimal and clean */
 .glass {
   background: var(--color-glass);

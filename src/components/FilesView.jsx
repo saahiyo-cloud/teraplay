@@ -1,9 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useLocation, useSearchParams, useNavigate, Link } from 'react-router-dom';
-import { 
-  FileText, Image as ImageIcon, Archive, FileAudio, File, 
-  Download, ArrowLeft, Loader2, AlertCircle, Maximize2, ExternalLink
-} from 'lucide-react';
+import { FileText, Image as ImageIcon, Archive, FileAudio, File, Download, Loader, CircleAlert, Maximize, ExternalLink } from 'kubai-icons-react/duotone';
+import { ArrowLeft } from 'kubai-icons-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { api } from '../lib/api';
 
@@ -21,34 +19,34 @@ const getFileIconAndColor = (filename) => {
   // Archives
   if (['zip', 'rar', '7z', 'tar', 'gz'].includes(ext)) {
     return {
-      icon: <Archive size={20} />,
+      icon: <Archive size={20} trigger="parent" />,
       colorClass: 'text-emerald-400 bg-emerald-400/10 border-emerald-400/20'
     };
   }
   // Documents
   if (['pdf'].includes(ext)) {
     return {
-      icon: <FileText size={20} />,
+      icon: <FileText size={20} trigger="parent" />,
       colorClass: 'text-rose-400 bg-rose-400/10 border-rose-400/20'
     };
   }
   if (['doc', 'docx', 'txt', 'rtf', 'odt'].includes(ext)) {
     return {
-      icon: <FileText size={20} />,
+      icon: <FileText size={20} trigger="parent" />,
       colorClass: 'text-blue-400 bg-blue-400/10 border-blue-400/20'
     };
   }
   // Audio
   if (['mp3', 'wav', 'ogg', 'm4a', 'flac'].includes(ext)) {
     return {
-      icon: <FileAudio size={20} />,
+      icon: <FileAudio size={20} trigger="parent" />,
       colorClass: 'text-purple-400 bg-purple-400/10 border-purple-400/20'
     };
   }
   
   // Default
   return {
-    icon: <File size={20} />,
+    icon: <File size={20} trigger="parent" />,
     colorClass: 'text-muted bg-surface-elevated border-custom-border'
   };
 };
@@ -97,7 +95,7 @@ export default function FilesView({ onPreviewImage }) {
   if (loading) {
     return (
       <div className="flex-1 flex flex-col items-center justify-center py-20 gap-4">
-        <Loader2 size={40} className="text-accent animate-spin" />
+        <Loader size={40} className="text-accent animate-spin" trigger="parent" />
         <p className="text-sm text-muted animate-pulse font-medium">Retrieving shared assets and credentials...</p>
       </div>
     );
@@ -107,7 +105,7 @@ export default function FilesView({ onPreviewImage }) {
     return (
       <div className="flex-1 flex flex-col items-center justify-center py-20 text-center gap-5 px-4 select-none animate-fade-in">
         <div className="w-14 h-14 rounded-full bg-rose-500/10 border border-rose-500/20 grid place-items-center text-rose-400">
-          <AlertCircle size={24} />
+          <CircleAlert size={24} trigger="parent" />
         </div>
         <div>
           <h2 className="text-lg font-bold text-fg mb-2">Resolution Failed</h2>
@@ -117,7 +115,7 @@ export default function FilesView({ onPreviewImage }) {
           onClick={handleBack} 
           className="flex items-center gap-2 px-5 py-2.5 bg-surface hover:bg-surface-elevated border border-custom-border text-fg rounded-xl text-xs font-semibold transition-all cursor-pointer"
         >
-          <ArrowLeft size={14} />
+          <ArrowLeft size={14} trigger="parent" />
           <span>Go Back</span>
         </button>
       </div>
@@ -140,7 +138,7 @@ export default function FilesView({ onPreviewImage }) {
               className="p-1.5 text-muted hover:text-fg hover:bg-surface rounded-lg transition-all cursor-pointer"
               title="Go Back"
             >
-              <ArrowLeft size={16} />
+              <ArrowLeft size={16} trigger="parent" />
             </button>
             <span className="text-xs font-bold text-accent bg-accent-muted border border-accent/20 px-2.5 py-0.5 rounded-lg uppercase tracking-wider">
               Files Downloader
@@ -226,7 +224,7 @@ export default function FilesView({ onPreviewImage }) {
                       className="p-2 md:p-2.5 rounded-xl bg-surface border border-custom-border text-muted hover:text-fg hover:scale-105 active:scale-95 transition-all cursor-pointer"
                       title="Preview Image"
                     >
-                      <Maximize2 size={15} />
+                      <Maximize size={15} trigger="parent" />
                     </button>
                   )}
 
@@ -239,7 +237,7 @@ export default function FilesView({ onPreviewImage }) {
                     className="flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-accent text-bg font-bold text-xs shadow-[0_4px_12px_var(--color-accent-muted)] hover:scale-[1.02] active:scale-[0.98] transition-all cursor-pointer"
                     title="Download File"
                   >
-                    <Download size={14} />
+                    <Download size={14} trigger="parent" />
                     <span className="hidden sm:inline">Download</span>
                   </a>
                 </div>

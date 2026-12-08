@@ -1,6 +1,7 @@
 import React from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { Home, ArrowLeft, Compass } from 'lucide-react';
+import { Home, Compass } from 'kubai-icons-react/duotone';
+import { ArrowLeft } from 'kubai-icons-react';
 
 export default function NotFoundView() {
   const navigate = useNavigate();
@@ -72,7 +73,7 @@ export default function NotFoundView() {
           onMouseEnter={(e) => (e.currentTarget.style.opacity = '0.85')}
           onMouseLeave={(e) => (e.currentTarget.style.opacity = '1')}
         >
-          <Home size={15} />
+          <Home size={15} trigger="parent" />
           Go Home
         </button>
 
@@ -93,7 +94,7 @@ export default function NotFoundView() {
             e.currentTarget.style.borderColor = 'var(--color-custom-border)';
           }}
         >
-          <ArrowLeft size={15} />
+          <ArrowLeft size={15} trigger="parent" />
           Go Back
         </button>
 
@@ -114,7 +115,7 @@ export default function NotFoundView() {
             e.currentTarget.style.borderColor = 'var(--color-custom-border)';
           }}
         >
-          <Compass size={15} />
+          <Compass size={15} trigger="parent" />
           Discover
         </button>
       </div>

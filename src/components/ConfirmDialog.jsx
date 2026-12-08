@@ -1,5 +1,5 @@
 import React from 'react';
-import { AlertTriangle } from 'lucide-react';
+import { TriangleAlert } from 'kubai-icons-react/duotone';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 
@@ -33,7 +33,7 @@ export default function ConfirmDialog({
         {/* Icon + heading */}
         <div className="flex items-center gap-3 pr-6">
           <div className={`w-10 h-10 rounded-full grid place-items-center shrink-0 ${danger ? 'bg-rose-500/10 border border-rose-500/20 text-rose-400' : 'bg-accent/10 border border-accent/20 text-accent'}`}>
-            <AlertTriangle size={20} />
+            <TriangleAlert size={20} trigger="parent" />
           </div>
           <DialogTitle className="text-base font-bold text-fg leading-snug">
             {title}

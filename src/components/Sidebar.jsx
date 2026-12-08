@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Play, Home, Layers, Heart, History, User, Settings, LogOut, Compass, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Home, Layers, Heart, History, User, Settings, LogOut, Compass } from 'kubai-icons-react/duotone';
+import { ChevronLeft, ChevronRight } from 'kubai-icons-react';
 import ConfirmDialog from './ConfirmDialog';
 import { useAuth } from '../contexts/AuthContext';
 
@@ -71,18 +72,21 @@ export default function Sidebar({ isCollapsed = false, onToggleCollapse, setting
         <button
           type="button"
           onClick={onToggleCollapse}
-          className="absolute top-7 right-0 translate-x-1/2 z-[110] w-7 h-7 rounded-full bg-surface-elevated border border-custom-border text-muted hover:text-fg hover:scale-105 active:scale-95 flex items-center justify-center transition-all cursor-pointer shadow-glass"
+          className="absolute top-7 right-0 translate-x-1/2 z-[110] w-10 h-10 rounded-full bg-surface-elevated border border-custom-border text-muted hover:text-fg hover:scale-105 active:scale-95 flex items-center justify-center transition-all cursor-pointer shadow-glass"
           title={isCollapsed ? "Expand Sidebar" : "Collapse Sidebar"}
         >
-          {isCollapsed ? <ChevronRight size={14} /> : <ChevronLeft size={14} />}
+          {isCollapsed ? <ChevronRight size={20} trigger="parent" /> : <ChevronLeft size={20} trigger="parent" />}
         </button>
 
         <Link 
           to="/" 
+          data-kubai-trigger
           className={`flex items-center ${isCollapsed ? 'justify-center mb-8' : 'gap-3 mb-10'} font-bold text-xl text-fg cursor-pointer select-none transition-all duration-300`}
         >
-          <div className="w-8 h-8 bg-accent rounded-lg grid place-items-center text-bg shrink-0">
-            <Play fill="currentColor" size={16} className="ml-0.5" />
+          <div className="w-10 h-10 bg-accent rounded-xl grid place-items-center text-bg shrink-0">
+            <svg viewBox="0 0 24 24" className="w-5 h-5 ml-0.5" fill="currentColor" aria-hidden="true">
+              <path d="M8 5.14v13.72L19 12 8 5.14z" />
+            </svg>
           </div>
           <span className={`transition-all duration-300 origin-left truncate ${isCollapsed ? 'opacity-0 w-0 scale-95 pointer-events-none' : 'opacity-100 w-auto'}`}>
             TeraBox Player
@@ -96,7 +100,7 @@ export default function Sidebar({ isCollapsed = false, onToggleCollapse, setting
               to="/" 
               className={`w-full flex items-center ${isCollapsed ? 'justify-center px-0' : 'gap-3 px-3'} py-2.5 rounded-xl text-muted hover:bg-surface hover:text-fg transition-all duration-200 mb-1 font-medium ${location.pathname === '/' ? 'bg-accent-muted text-accent hover:bg-accent-muted hover:text-accent' : ''}`}
             >
-              <Home size={20} className="shrink-0" />
+              <Home size={20} className="shrink-0" trigger="parent" />
               <span className={`transition-all duration-300 origin-left truncate ${isCollapsed ? 'opacity-0 w-0 scale-95 pointer-events-none' : 'opacity-100 w-auto'}`}>
                 Home
               </span>
@@ -107,7 +111,7 @@ export default function Sidebar({ isCollapsed = false, onToggleCollapse, setting
               to="/discover" 
               className={`w-full flex items-center ${isCollapsed ? 'justify-center px-0' : 'gap-3 px-3'} py-2.5 rounded-xl text-muted hover:bg-surface hover:text-fg transition-all duration-200 mb-1 font-medium ${location.pathname === '/discover' ? 'bg-accent-muted text-accent hover:bg-accent-muted hover:text-accent' : ''}`}
             >
-              <Compass size={20} className="shrink-0" />
+              <Compass size={20} className="shrink-0" trigger="parent" />
               <span className={`transition-all duration-300 origin-left truncate ${isCollapsed ? 'opacity-0 w-0 scale-95 pointer-events-none' : 'opacity-100 w-auto'}`}>
                 Discover
               </span>
@@ -118,7 +122,7 @@ export default function Sidebar({ isCollapsed = false, onToggleCollapse, setting
               to="/library" 
               className={`w-full flex items-center ${isCollapsed ? 'justify-center px-0' : 'gap-3 px-3'} py-2.5 rounded-xl text-muted hover:bg-surface hover:text-fg transition-all duration-200 mb-1 font-medium ${isLibraryActive('all') ? 'bg-accent-muted text-accent hover:bg-accent-muted hover:text-accent' : ''}`}
             >
-              <Layers size={20} className="shrink-0" />
+              <Layers size={20} className="shrink-0" trigger="parent" />
               <span className={`transition-all duration-300 origin-left truncate ${isCollapsed ? 'opacity-0 w-0 scale-95 pointer-events-none' : 'opacity-100 w-auto'}`}>
                 My Library
               </span>
@@ -133,7 +137,7 @@ export default function Sidebar({ isCollapsed = false, onToggleCollapse, setting
               to="/library?tab=favorites" 
               className={`w-full flex items-center ${isCollapsed ? 'justify-center px-0' : 'gap-3 px-3'} py-2.5 rounded-xl text-muted hover:bg-surface hover:text-fg transition-all duration-200 mb-1 font-medium ${isLibraryActive('favorites') ? 'bg-accent-muted text-accent hover:bg-accent-muted hover:text-accent' : ''}`}
             >
-              <Heart size={20} className="shrink-0" />
+              <Heart size={20} className="shrink-0" trigger="parent" />
               <span className={`transition-all duration-300 origin-left truncate ${isCollapsed ? 'opacity-0 w-0 scale-95 pointer-events-none' : 'opacity-100 w-auto'}`}>
                 Favorites
               </span>
@@ -144,7 +148,7 @@ export default function Sidebar({ isCollapsed = false, onToggleCollapse, setting
               to="/history" 
               className={`w-full flex items-center ${isCollapsed ? 'justify-center px-0' : 'gap-3 px-3'} py-2.5 rounded-xl text-muted hover:bg-surface hover:text-fg transition-all duration-200 mb-1 font-medium ${location.pathname === '/history' ? 'bg-accent-muted text-accent hover:bg-accent-muted hover:text-accent' : ''}`}
             >
-              <History size={20} className="shrink-0" />
+              <History size={20} className="shrink-0" trigger="parent" />
               <span className={`transition-all duration-300 origin-left truncate ${isCollapsed ? 'opacity-0 w-0 scale-95 pointer-events-none' : 'opacity-100 w-auto'}`}>
                 History
               </span>
@@ -159,7 +163,7 @@ export default function Sidebar({ isCollapsed = false, onToggleCollapse, setting
               to="/profile" 
               className={`w-full flex items-center ${isCollapsed ? 'justify-center px-0' : 'gap-3 px-3'} py-2.5 rounded-xl text-muted hover:bg-surface hover:text-fg transition-all duration-200 font-medium ${location.pathname === '/profile' ? 'bg-accent-muted text-accent hover:bg-accent-muted hover:text-accent' : ''}`}
             >
-              <User size={20} className="shrink-0" />
+              <User size={20} className="shrink-0" trigger="parent" />
               <span className={`transition-all duration-300 origin-left truncate ${isCollapsed ? 'opacity-0 w-0 scale-95 pointer-events-none' : 'opacity-100 w-auto'}`}>
                 Profile
               </span>
@@ -170,7 +174,7 @@ export default function Sidebar({ isCollapsed = false, onToggleCollapse, setting
               to="/settings" 
               className={`w-full flex items-center ${isCollapsed ? 'justify-center px-0' : 'gap-3 px-3'} py-2.5 rounded-xl text-muted hover:bg-surface hover:text-fg transition-all duration-200 font-medium ${location.pathname === '/settings' ? 'bg-accent-muted text-accent hover:bg-accent-muted hover:text-accent' : ''}`}
             >
-              <Settings size={20} className="shrink-0" />
+              <Settings size={20} className="shrink-0" trigger="parent" />
               <span className={`transition-all duration-300 origin-left truncate ${isCollapsed ? 'opacity-0 w-0 scale-95 pointer-events-none' : 'opacity-100 w-auto'}`}>
                 Settings
               </span>
@@ -182,7 +186,7 @@ export default function Sidebar({ isCollapsed = false, onToggleCollapse, setting
               onClick={() => setSignOutConfirm(true)}
               className={`w-full flex items-center ${isCollapsed ? 'justify-center px-0' : 'gap-3 px-3'} py-2.5 rounded-xl text-rose-400/80 hover:bg-rose-500/10 hover:text-rose-400 transition-all duration-200 font-medium text-left cursor-pointer mt-1 border-none outline-none`}
             >
-              <LogOut size={20} className="shrink-0" />
+              <LogOut size={20} className="shrink-0" trigger="parent" />
               <span className={`transition-all duration-300 origin-left truncate ${isCollapsed ? 'opacity-0 w-0 scale-95 pointer-events-none' : 'opacity-100 w-auto'}`}>
                 Sign Out
               </span>
@@ -197,28 +201,28 @@ export default function Sidebar({ isCollapsed = false, onToggleCollapse, setting
           to="/" 
           className={`flex flex-col items-center justify-center gap-1 px-3 py-1.5 rounded-xl text-muted hover:text-fg transition-all duration-200 ${isHomeActive() ? 'text-accent bg-accent-muted' : ''}`}
         >
-          <Home size={22} />
+          <Home size={22} trigger="parent" />
           <span className="text-[10px]">Home</span>
         </Link>
         <Link 
           to="/discover" 
           className={`flex flex-col items-center justify-center gap-1 px-3 py-1.5 rounded-xl text-muted hover:text-fg transition-all duration-200 ${location.pathname === '/discover' ? 'text-accent bg-accent-muted' : ''}`}
         >
-          <Compass size={22} />
+          <Compass size={22} trigger="parent" />
           <span className="text-[10px]">Discover</span>
         </Link>
         <Link 
           to="/library" 
           className={`flex flex-col items-center justify-center gap-1 px-3 py-1.5 rounded-xl text-muted hover:text-fg transition-all duration-200 ${location.pathname === '/library' && !isLibraryActive('favorites') ? 'text-accent bg-accent-muted' : ''}`}
         >
-          <Layers size={22} />
+          <Layers size={22} trigger="parent" />
           <span className="text-[10px]">Library</span>
         </Link>
         <Link 
           to="/library?tab=favorites" 
           className={`flex flex-col items-center justify-center gap-1 px-3 py-1.5 rounded-xl text-muted hover:text-fg transition-all duration-200 ${isLibraryActive('favorites') ? 'text-accent bg-accent-muted' : ''}`}
         >
-          <Heart size={22} />
+          <Heart size={22} trigger="parent" />
           <span className="text-[10px]">Favorites</span>
         </Link>
 

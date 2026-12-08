@@ -1,5 +1,5 @@
 import React from 'react';
-import { Trash2, Play, Calendar, Clock, Database, EyeOff } from 'lucide-react';
+import { Trash, Play, Calendar, Clock, Database, EyeOff } from 'kubai-icons-react/duotone';
 
 export default function HistoryView({ history, onClearHistory, onRemoveItem, onPlayVideo }) {
   
@@ -43,7 +43,7 @@ export default function HistoryView({ history, onClearHistory, onRemoveItem, onP
     return (
       <div className="mb-8 animate-fade-in">
         <h3 className="flex items-center gap-2 text-xs font-bold text-muted uppercase tracking-wider mb-4 select-none">
-          <Calendar size={14} className="text-accent" />
+          <Calendar size={14} className="text-accent" trigger="parent" />
           <span>{sectionTitle}</span>
         </h3>
         <div className="flex flex-col gap-3">
@@ -70,7 +70,7 @@ export default function HistoryView({ history, onClearHistory, onRemoveItem, onP
                 />
                 <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity duration-200 flex items-center justify-center">
                   <div className="w-8 h-8 rounded-full bg-accent text-bg grid place-items-center shadow-soft">
-                    <Play size={14} fill="currentColor" className="ml-0.5" />
+                    <Play size={14} className="ml-0.5" trigger="parent" />
                   </div>
                 </div>
                 <div className="absolute bottom-0 left-0 w-full h-1 bg-white/10 z-20">
@@ -87,7 +87,7 @@ export default function HistoryView({ history, onClearHistory, onRemoveItem, onP
                   {item.title}
                 </h4>
                 <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[10px] md:text-xs text-muted font-medium">
-                  <span className="flex items-center gap-1"><Clock size={11} /> {formatWatchTime(item.watchedAt)}</span>
+                  <span className="flex items-center gap-1"><Clock size={11} trigger="parent" /> {formatWatchTime(item.watchedAt)}</span>
                   {sectionTitle === 'Earlier' && <span className="opacity-60">• {formatWatchDate(item.watchedAt)}</span>}
                   <span className="opacity-60">• {item.size}</span>
                   <span className="font-mono text-accent">({item.progress}% watched)</span>
@@ -101,7 +101,7 @@ export default function HistoryView({ history, onClearHistory, onRemoveItem, onP
                   className="btn-icon text-muted hover:text-rose-400 cursor-pointer"
                   aria-label="Delete history log"
                 >
-                  <Trash2 size={16} />
+                  <Trash size={16} trigger="parent" />
                 </button>
               </div>
             </div>
@@ -123,7 +123,7 @@ export default function HistoryView({ history, onClearHistory, onRemoveItem, onP
             onClick={onClearHistory}
             className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg md:rounded-xl text-muted hover:text-fg hover:bg-surface-elevated text-xs md:text-sm transition-all duration-200 cursor-pointer"
           >
-            <Trash2 className="w-[14px] h-[14px] md:w-[16px] md:h-[16px]" />
+            <Trash className="w-[14px] h-[14px] md:w-[16px] md:h-[16px]" trigger="parent" />
             <span>Clear History</span>
           </button>
         )}
@@ -138,7 +138,7 @@ export default function HistoryView({ history, onClearHistory, onRemoveItem, onP
       ) : (
         <div className="flex-1 flex flex-col items-center justify-center py-24 px-6 text-center border border-dashed border-custom-border rounded-3xl bg-white/[0.01]">
           <div className="w-16 h-16 bg-surface-elevated border border-custom-border rounded-full grid place-items-center mb-6 text-muted">
-            <EyeOff size={28} />
+            <EyeOff size={28} trigger="parent" />
           </div>
           <h2 className="font-bold text-xl mb-2 text-fg">Your history is clean</h2>
           <p className="text-muted text-sm max-w-xs leading-relaxed mb-6">

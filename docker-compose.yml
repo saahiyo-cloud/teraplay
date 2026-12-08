@@ -30,11 +30,12 @@ services:
       redis:
         condition: service_healthy
     environment:
+      - NODE_ENV=production
       - PORT=4010
       - REDIS_URL=redis://redis:6379/0
-      - JWT_SECRET=${JWT_SECRET:-}
-      - TERABRIDGE_BASE=https://ship.biz.id
-      - TERABRIDGE_API_KEY=${TERABRIDGE_API_KEY:-}
+      - JWT_SECRET=${JWT_SECRET:?JWT_SECRET is required}
+      - TERABRIDGE_BASE=${TERABRIDGE_BASE:-https://ship.biz.id}
+      - TERABRIDGE_API_KEY=${TERABRIDGE_API_KEY:?TERABRIDGE_API_KEY is required}
     networks:
       - default
       - dokploy-network

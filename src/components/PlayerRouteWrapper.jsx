@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { Loader2 } from 'lucide-react';
+import { Loader } from 'kubai-icons-react/duotone';
 import PlayerView from './PlayerView';
 import { api } from '../lib/api';
 
@@ -18,6 +18,7 @@ export default function PlayerRouteWrapper({ videos = [], discoverVideos = [], h
   }
 
   const [sharedVideo, setSharedVideo] = useState(null);
+  const [shareError, setShareError] = useState(null);
   const [loadingShare, setLoadingShare] = useState(false);
 
   useEffect(() => {
@@ -27,13 +28,17 @@ export default function PlayerRouteWrapper({ videos = [], discoverVideos = [], h
       return;
     }
     let cancelled = false;
+    setShareError(null);
     setLoadingShare(true);
     api.getShare(id)
       .then((data) => {
         if (!cancelled) setSharedVideo(data || null);
       })
-      .catch(() => {
-        if (!cancelled) setSharedVideo(null);
+      .catch(err => {
+        if (!cancelled) {
+          setShareError(err.message);
+          setSharedVideo(null);
+        }
       })
       .finally(() => {
         if (!cancelled) setLoadingShare(false);
@@ -43,12 +48,12 @@ export default function PlayerRouteWrapper({ videos = [], discoverVideos = [], h
     };
   }, [id, activeVideo]);
 
-  const resolvedVideo = activeVideo || sharedVideo;
+  const resolvedVideo = activeVideo || (String(sharedVideo?.id) === String(id) ? sharedVideo : null);
 
   if (loadingShare) {
     return (
       <div className="flex flex-col items-center justify-center py-20 text-center text-muted gap-4">
-        <Loader2 size={32} className="text-accent animate-spin" />
+        <Loader size={32} className="text-accent animate-spin" trigger="parent" />
         <p className="text-sm">Loading shared video...</p>
       </div>
     );
@@ -57,7 +62,7 @@ export default function PlayerRouteWrapper({ videos = [], discoverVideos = [], h
   if (!resolvedVideo) {
     return (
       <div className="flex flex-col items-center justify-center py-20 text-center text-muted gap-4">
-        <p>No video selected.</p>
+        <p>{shareError || 'No video selected.'}</p>
         <button
           className="px-5 py-2 bg-accent text-bg rounded-xl font-semibold hover:opacity-90 cursor-pointer"
           onClick={() => navigate('/')}
@@ -72,6 +77,7 @@ export default function PlayerRouteWrapper({ videos = [], discoverVideos = [], h
 
   return (
     <PlayerView
+      key={resolvedVideo.id}
       video={resolvedVideo}
       relatedVideos={combinedRelated}
       onVideoSelect={handleVideoSelect}

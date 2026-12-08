@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Play, Check, Plus, Share2, Maximize2, Trash2 } from 'lucide-react';
+import { Play, CircleCheck, CirclePlus, Share, Maximize, Trash } from 'kubai-icons-react/duotone';
 import { motion } from 'framer-motion';
 
 const FALLBACK_THUMBNAIL = 'https://i.ibb.co/wbdZsJ5/x.jpg';
@@ -143,7 +143,7 @@ export default function VideoCard({
               className="absolute top-2.5 left-2.5 z-20 w-8 h-8 rounded-lg bg-black/60 hover:bg-accent hover:text-bg border border-white/10 hover:border-accent hover:scale-105 active:scale-95 flex items-center justify-center transition-all cursor-pointer opacity-100 md:opacity-0 md:group-hover:opacity-100 duration-200 text-white/75 hover:text-white"
               title="Share Video"
             >
-              <Share2 size={14} />
+              <Share size={14} trigger="parent" />
             </button>
 
             <button
@@ -153,7 +153,7 @@ export default function VideoCard({
               className={`absolute top-2.5 left-12 z-20 w-8 h-8 rounded-lg border flex items-center justify-center transition-all opacity-100 md:opacity-0 md:group-hover:opacity-100 duration-200 cursor-pointer ${inLibrary ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400 cursor-default scale-105' : 'bg-black/60 hover:bg-accent hover:text-bg border-white/10 hover:border-accent hover:scale-105 active:scale-95 text-white/75 hover:text-white'}`}
               title={inLibrary ? "In Library" : "Import to Library"}
             >
-              {inLibrary ? <Check size={14} /> : <Plus size={14} />}
+              {inLibrary ? <CircleCheck size={14} trigger="parent" /> : <CirclePlus size={14} trigger="parent" />}
             </button>
           </>
         ) : (
@@ -164,7 +164,7 @@ export default function VideoCard({
               className="absolute top-2.5 left-2.5 z-20 w-8 h-8 rounded-lg bg-black/60 hover:bg-rose-500 hover:text-white border border-white/10 hover:border-rose-500 hover:scale-105 active:scale-95 flex items-center justify-center transition-all cursor-pointer opacity-100 md:opacity-0 md:group-hover:opacity-100 duration-200 text-white/75 hover:text-white"
               title="Delete Video"
             >
-              <Trash2 size={14} />
+              <Trash size={14} trigger="parent" />
             </button>
 
             <button
@@ -173,7 +173,7 @@ export default function VideoCard({
               className="absolute top-2.5 left-12 z-20 w-8 h-8 rounded-lg bg-black/60 hover:bg-accent hover:text-bg border border-white/10 hover:border-accent hover:scale-105 active:scale-95 flex items-center justify-center transition-all cursor-pointer opacity-100 md:opacity-0 md:group-hover:opacity-100 duration-200 text-white/75 hover:text-white"
               title="Share Video"
             >
-              <Share2 size={14} />
+              <Share size={14} trigger="parent" />
             </button>
           </>
         )}
@@ -184,7 +184,7 @@ export default function VideoCard({
           className="absolute top-2.5 right-2.5 z-20 w-8 h-8 rounded-lg bg-black/60 hover:bg-black/90 text-white/80 hover:text-white border border-white/10 hover:border-white/20 hover:scale-105 active:scale-95 flex items-center justify-center transition-all cursor-pointer opacity-100 md:opacity-0 md:group-hover:opacity-100 duration-200"
           title="Enlarge Thumbnail"
         >
-          <Maximize2 size={14} />
+          <Maximize size={14} trigger="parent" />
         </button>
 
         <div className="absolute bottom-3 right-3 bg-black/75 backdrop-blur-sm px-2 py-1 rounded-md text-[10px] font-mono font-bold border border-white/10 text-white z-20">
@@ -199,7 +199,7 @@ export default function VideoCard({
 
         <div className="absolute inset-0 flex items-center justify-center bg-black/35 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
           <div className="w-12 h-12 bg-accent rounded-full grid place-items-center text-bg scale-90 group-hover:scale-105 transition-all duration-300 shadow-[0_4px_12px_var(--color-accent-muted)] group-hover:shadow-[0_0_25px_var(--color-accent)]">
-            <Play fill="currentColor" size={20} className="ml-0.5 transition-transform group-hover:scale-110" />
+            <Play size={20} className="ml-0.5 transition-transform group-hover:scale-110" trigger="parent" />
           </div>
         </div>
 

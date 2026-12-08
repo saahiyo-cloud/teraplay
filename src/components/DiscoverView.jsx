@@ -1,10 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import VideoCard from './VideoCard';
 import { useNavigate } from 'react-router-dom';
-import { 
-  Compass, Search, Filter, Play, Check, Plus, Share2, 
-  Sparkles, Maximize2, Trash2, Heart, Award, User, Monitor
-} from 'lucide-react';
+import { Compass, Search, Filter, Play, CircleCheck, CirclePlus, Share, Sparkles, Maximize, Trash, Heart, Award, User, Monitor } from 'kubai-icons-react/duotone';
 import { motion, AnimatePresence } from 'framer-motion';
 export default function DiscoverView({ videos = [], discoverVideos = [], onVideoSelect, onPreviewImage, onShareVideo, onImportVideo, currentUser, dbCategories = [], topCreators = [] }) {
   const navigate = useNavigate();
@@ -151,11 +148,11 @@ export default function DiscoverView({ videos = [], discoverVideos = [], onVideo
   };
 
   return (
-    <div className="animate-fade-in flex-1 flex flex-col relative pb-10">
+    <div className="animate-fade-in flex-1 min-w-0 w-full flex flex-col relative pb-10">
       {/* Page Header */}
       <div className="flex items-center gap-2 md:gap-3 mb-5 md:mb-8 select-none">
         <div className="w-9 h-9 md:w-10 md:h-10 rounded-xl md:rounded-2xl bg-accent/10 border border-accent/20 flex items-center justify-center text-accent glow-accent">
-          <Compass className="animate-[pulse_3s_infinite] w-[18px] h-[18px] md:w-[22px] md:h-[22px]" />
+          <Compass className="animate-[pulse_3s_infinite] w-[18px] h-[18px] md:w-[22px] md:h-[22px]" trigger="parent" />
         </div>
         <div>
           <h1 className="text-2xl md:text-4xl font-bold tracking-tight text-fg">Discover</h1>
@@ -166,11 +163,11 @@ export default function DiscoverView({ videos = [], discoverVideos = [], onVideo
 
 
       {/* Smart Filters Toolbar */}
-      <section className="mb-6 md:mb-10 flex flex-col gap-4 md:gap-6">
+      <section className="mb-6 md:mb-10 flex flex-col gap-4 md:gap-6 min-w-0">
         {/* Search and Sort Row */}
-        <div className="flex items-center gap-2 md:gap-4">
-          <div className="flex-1 bg-surface border border-custom-border px-3 md:px-4 py-1 md:py-1.5 rounded-xl md:rounded-2xl text-fg text-sm flex items-center gap-2 md:gap-3 focus-within:border-accent transition-colors duration-200 shadow-glass">
-            <Search className="text-muted shrink-0 w-[16px] h-[16px] md:w-[18px] md:h-[18px]" />
+        <div className="flex items-center gap-2 md:gap-4 min-w-0">
+          <div className="flex-1 min-w-0 bg-surface border border-custom-border px-3 md:px-4 py-1 md:py-1.5 rounded-xl md:rounded-2xl text-fg text-sm flex items-center gap-2 md:gap-3 focus-within:border-accent transition-colors duration-200 shadow-glass">
+            <Search className="text-muted shrink-0 w-[16px] h-[16px] md:w-[18px] md:h-[18px]" trigger="parent" />
             <input 
               type="text" 
               placeholder="Search by title or creator..." 
@@ -186,16 +183,16 @@ export default function DiscoverView({ videos = [], discoverVideos = [], onVideo
             onClick={cycleSort} 
             aria-label="Sort discover videos"
           >
-            <Filter className="shrink-0 w-[14px] h-[14px] md:w-[16px] md:h-[16px]" />
+            <Filter className="shrink-0 w-[14px] h-[14px] md:w-[16px] md:h-[16px]" trigger="parent" />
             <span className="hidden sm:inline">{getSortLabel()}</span>
             <span className="inline sm:hidden">{getSortLabel().replace('Sort: ', '')}</span>
           </button>
         </div>
 
         {/* Creators Carousel Horizontal Row */}
-        <div className="flex flex-col gap-1.5 md:gap-2 mt-2.5 md:mt-4">
+        <div className="flex flex-col gap-1.5 md:gap-2 mt-2.5 md:mt-4 min-w-0">
           <div className="text-[9px] md:text-[10px] font-bold text-muted uppercase tracking-wider pl-1">Creators Directory</div>
-          <div className="flex gap-2 md:gap-3 overflow-x-auto pb-2 md:pb-3 scrollbar-none snap-x snap-mandatory select-none">
+          <div className="flex gap-2 md:gap-3 overflow-x-auto pb-2 md:pb-3 scrollbar-none snap-x snap-mandatory select-none min-w-0 max-w-full">
             {creators.map(creator => {
               const isSelected = selectedCreator === creator.uid;
               const count = creators.indexOf(creator) === 0 ? activeDiscoverVideos.length : activeDiscoverVideos.filter(v => v?.uploader?.uid === creator.uid).length;
@@ -223,7 +220,7 @@ export default function DiscoverView({ videos = [], discoverVideos = [], onVideo
         </div>
 
         {/* Category Pill Tabs */}
-        <div className="flex gap-1 md:gap-1.5 overflow-x-auto scrollbar-none flex-nowrap py-1">
+        <div className="flex gap-1 md:gap-1.5 overflow-x-auto scrollbar-none flex-nowrap py-1 min-w-0 max-w-full">
           {categories.map(cat => {
             const isSelected = selectedCategory === cat;
             return (
@@ -260,7 +257,7 @@ export default function DiscoverView({ videos = [], discoverVideos = [], onVideo
       ) : (
         <div className="flex-1 flex flex-col items-center justify-center py-20 border border-dashed border-custom-border rounded-3xl bg-surface/50 text-center gap-4 animate-fade-in select-none">
           <div className="w-16 h-16 rounded-full bg-accent/10 border border-accent/20 grid place-items-center text-accent">
-            <Compass size={24} className="animate-pulse" />
+            <Compass size={24} className="animate-pulse" trigger="parent" />
           </div>
           <div>
             <h3 className="text-base font-bold text-fg mb-1">No matching videos</h3>
@@ -283,7 +280,7 @@ export default function DiscoverView({ videos = [], discoverVideos = [], onVideo
               className="glass p-4 rounded-2xl flex items-center gap-3 border border-emerald-500/20 text-emerald-400 shadow-glass pointer-events-auto w-full select-none"
             >
               <div className="w-8 h-8 rounded-full bg-emerald-500/10 border border-emerald-500/20 grid place-items-center shrink-0">
-                <Check size={16} />
+                <CircleCheck size={16} trigger="parent" />
               </div>
               <div className="flex-1 min-w-0">
                 <p className="text-xs font-bold text-fg leading-none">Import Successful</p>

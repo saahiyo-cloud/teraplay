@@ -1,5 +1,5 @@
 import React from 'react';
-import { AlertCircle, RotateCcw } from 'lucide-react';
+import { CircleAlert, RotateCcw } from 'kubai-icons-react/duotone';
 
 /**
  * Catches render errors and shows a recovery UI instead of a white screen.
@@ -35,7 +35,7 @@ export default class ErrorBoundary extends React.Component {
         <div className="min-h-screen bg-bg flex items-center justify-center p-6">
           <div className="max-w-md w-full text-center flex flex-col items-center gap-6">
             <div className="w-14 h-14 rounded-full bg-rose-500/10 border border-rose-500/20 grid place-items-center text-rose-400">
-              <AlertCircle size={28} />
+              <CircleAlert size={28} trigger="parent" />
             </div>
             <div>
               <h1 className="text-xl font-bold text-fg mb-2">Something went wrong</h1>
@@ -54,7 +54,7 @@ export default class ErrorBoundary extends React.Component {
                 onClick={this.handleReload}
                 className="flex items-center gap-2 px-5 py-2.5 bg-accent text-bg rounded-xl text-sm font-semibold hover:opacity-90 transition-opacity cursor-pointer"
               >
-                <RotateCcw size={14} />
+                <RotateCcw size={14} trigger="parent" />
                 Reload App
               </button>
             </div>

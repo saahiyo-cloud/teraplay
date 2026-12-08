@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { Settings, Play, Check, EyeOff, RefreshCw, Sliders, ChevronDown, Cloud, Sun, Moon, Monitor, Image } from 'lucide-react';
+import { Settings, Play, CircleCheck, EyeOff, RotateCw, Sliders, Cloud, Sun, Moon, Monitor, Image } from 'kubai-icons-react/duotone';
+import { ChevronDown } from 'kubai-icons-react';
 import { ACCENT_COLORS } from '../lib/accentColors';
 import ConfirmDialog from './ConfirmDialog';
 
@@ -85,7 +86,7 @@ export default function SettingsView({ settings = { autoplay: true, rememberProg
       {/* Cloud Connection Card */}
       <div className="glass-card p-5 md:p-6 border border-custom-border rounded-2xl">
         <div className="flex items-center gap-3 mb-4 select-none text-fg font-bold text-base md:text-lg border-b border-custom-border/50 pb-3">
-          <Cloud size={20} className="text-accent" />
+          <Cloud size={20} className="text-accent" trigger="parent" />
           <h2>Cloud Sync Status</h2>
         </div>
         <div className="flex items-center gap-3">
@@ -102,7 +103,7 @@ export default function SettingsView({ settings = { autoplay: true, rememberProg
         {/* Playback Settings Card */}
         <div className="glass-card p-5 md:p-6 border border-custom-border rounded-2xl">
           <div className="flex items-center gap-3 mb-6 select-none text-fg font-bold text-base md:text-lg border-b border-custom-border/50 pb-3">
-            <Sliders size={20} className="text-accent" />
+            <Sliders size={20} className="text-accent" trigger="parent" />
             <h2>Playback Options</h2>
           </div>
 
@@ -153,7 +154,7 @@ export default function SettingsView({ settings = { autoplay: true, rememberProg
                   <option value="720p" className="bg-surface">720P HD</option>
                   <option value="480p" className="bg-surface">480P</option>
                 </select>
-                <ChevronDown size={16} className="text-muted absolute right-3 pointer-events-none" />
+                <ChevronDown size={16} className="text-muted absolute right-3 pointer-events-none" trigger="parent" />
               </div>
             </div>
           </div>
@@ -162,7 +163,7 @@ export default function SettingsView({ settings = { autoplay: true, rememberProg
         {/* Theme customization */}
         <div className="glass-card p-5 md:p-6 border border-custom-border rounded-2xl">
           <div className="flex items-center gap-3 mb-6 select-none text-fg font-bold text-base md:text-lg border-b border-custom-border/50 pb-3">
-            <Settings size={20} className="text-accent" />
+            <Settings size={20} className="text-accent" trigger="parent" />
             <h2>Theme & Customization</h2>
           </div>
 
@@ -185,7 +186,7 @@ export default function SettingsView({ settings = { autoplay: true, rememberProg
                     aria-label={`Select ${color.name} theme`}
                   >
                     {selectedColor === color.name && (
-                      <Check size={18} className="text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.5)]" />
+                      <CircleCheck size={18} className="text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.5)]" trigger="parent" />
                     )}
                   </button>
                 ))}
@@ -254,7 +255,7 @@ export default function SettingsView({ settings = { autoplay: true, rememberProg
         {/* Privacy Settings */}
         <div className="glass-card p-5 md:p-6 border border-custom-border rounded-2xl">
           <div className="flex items-center gap-3 mb-6 select-none text-fg font-bold text-base md:text-lg border-b border-custom-border/50 pb-3">
-            <EyeOff size={20} className="text-accent" />
+            <EyeOff size={20} className="text-accent" trigger="parent" />
             <h2>Privacy</h2>
           </div>
           <div className="flex justify-between items-center">
@@ -280,7 +281,7 @@ export default function SettingsView({ settings = { autoplay: true, rememberProg
         {/* Danger zone / resets */}
         <div className="glass-card p-5 md:p-6 border border-rose-500/20 bg-rose-500/[0.02] rounded-2xl">
           <div className="flex items-center gap-3 mb-6 select-none text-rose-400 font-bold text-base md:text-lg border-b border-rose-500/10 pb-3">
-            <EyeOff size={20} />
+            <EyeOff size={20} trigger="parent" />
             <h2>Danger Zone</h2>
           </div>
 
@@ -294,7 +295,7 @@ export default function SettingsView({ settings = { autoplay: true, rememberProg
               onClick={triggerReset}
               className="flex items-center gap-2 px-5 py-2.5 bg-rose-500/10 border border-rose-500/20 text-rose-400 hover:bg-rose-500/25 hover:border-rose-500/30 rounded-xl text-sm font-semibold transition-all duration-200 cursor-pointer"
             >
-              <RefreshCw size={16} />
+              <RotateCw size={16} trigger="parent" />
               <span>Reset Database</span>
             </button>
           </div>
@@ -309,7 +310,7 @@ export default function SettingsView({ settings = { autoplay: true, rememberProg
             type="submit" 
             className="flex items-center justify-center gap-2 px-6 py-2.5 bg-accent text-bg rounded-xl font-semibold shadow-[0_4px_12px_var(--color-accent-muted)] hover:-translate-y-0.5 hover:shadow-[0_8px_20px_var(--color-accent-muted)] transition-all cursor-pointer"
           >
-            {saveFeedback ? <Check size={18} /> : null}
+            {saveFeedback ? <CircleCheck size={18} trigger="parent" /> : null}
             <span>{saveFeedback ? 'Settings Saved' : 'Save Configs'}</span>
           </button>
           {saveFeedback && (
