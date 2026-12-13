@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import VideoCard from './VideoCard';
+import LoadMore from './LoadMore';
 import { resolveUserAvatar, handleAvatarError } from '../utils/getAvatarUrl';
 import { useNavigate } from 'react-router-dom';
 import { Compass, Search, Filter, CircleCheck } from 'kubai-icons-react/duotone';
@@ -11,7 +12,12 @@ export default function DiscoverView({ videos = [], discoverVideos = [], onVideo
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [selectedCreator, setSelectedCreator] = useState('all');
   const [sortKey, setSortKey] = useState('date');
+  const [visibleCount, setVisibleCount] = useState(16);
   const [toasts, setToasts] = useState([]);
+
+  useEffect(() => {
+    setVisibleCount(16);
+  }, [searchQuery, selectedCategory, selectedCreator, sortKey]);
 
   const isVideoFile = (fileName) => {
     if (!fileName) return false;
@@ -250,22 +256,31 @@ export default function DiscoverView({ videos = [], discoverVideos = [], onVideo
 
       {/* Discover Video Grid */}
       {filtered.length > 0 ? (
-        <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-5">
-          <AnimatePresence initial={false}>
-            {filtered.map(video => (
-              <VideoCard
-                key={video.id}
-                video={video}
-                variant="discover"
-                inLibrary={isVideoInLibrary(video.id)}
-                onSelect={handleCardClick}
-                onShare={onShareVideo}
-                onPreview={onPreviewImage}
-                onImport={handleImport}
-              />
-            ))}
-          </AnimatePresence>
-        </div>
+        <>
+          <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-5">
+            <AnimatePresence initial={false}>
+              {filtered.slice(0, visibleCount).map(video => (
+                <VideoCard
+                  key={video.id}
+                  video={video}
+                  variant="discover"
+                  inLibrary={isVideoInLibrary(video.id)}
+                  onSelect={handleCardClick}
+                  onShare={onShareVideo}
+                  onPreview={onPreviewImage}
+                  onImport={handleImport}
+                />
+              ))}
+            </AnimatePresence>
+          </div>
+          <LoadMore
+            visibleCount={visibleCount}
+            totalItems={filtered.length}
+            stepSize={16}
+            onLoadMore={() => setVisibleCount((c) => c + 16)}
+            itemLabel="videos"
+          />
+        </>
       ) : (
         <div className="flex-1 flex flex-col items-center justify-center py-20 border border-dashed border-custom-border rounded-xl bg-surface/40 text-center gap-4 select-none">
           <div className="w-16 h-16 rounded-full bg-accent/10 border border-accent/20 grid place-items-center text-accent">

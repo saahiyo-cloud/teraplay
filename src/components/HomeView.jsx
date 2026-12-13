@@ -4,12 +4,18 @@ import { Link as LinkIcon, ClipboardPaste, Zap, Play, CircleX } from 'kubai-icon
 import { AnimatePresence, m } from 'motion/react';
 import { SPRING_LAYOUT } from '../lib/motion';
 import VideoCard from './VideoCard';
+import LoadMore from './LoadMore';
 import { resolveUserAvatar, handleAvatarError } from '../utils/getAvatarUrl';
 
 export default function HomeView({ videos, userProfile, onVideoSelect, onFetch, onPreviewImage, onDeleteVideo, onShareVideo, currentUser, settings = { autoFetch: true }, onUpdateSettings }) {
   const [url, setUrl] = useState('');
   const [pasteFeedback, setPasteFeedback] = useState(false);
   const [activeFilter, setActiveFilter] = useState('all');
+  const [visibleCount, setVisibleCount] = useState(16);
+
+  useEffect(() => {
+    setVisibleCount(16);
+  }, [activeFilter]);
   const autoFetch = settings.autoFetch;
   const navigate = useNavigate();
   const autoFetchTimerRef = useRef(null);
@@ -273,21 +279,30 @@ export default function HomeView({ videos, userProfile, onVideoSelect, onFetch, 
             </p>
           </div>
         ) : (
-          <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-5">
-            <AnimatePresence initial={false}>
-              {displayedVideos.map(video => (
-                <VideoCard
-                  key={video.id}
-                  video={video}
-                  variant="home"
-                  onSelect={handleCardClick}
-                  onDelete={onDeleteVideo}
-                  onShare={onShareVideo}
-                  onPreview={onPreviewImage}
-                />
-              ))}
-            </AnimatePresence>
-          </div>
+          <>
+            <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-5">
+              <AnimatePresence initial={false}>
+                {displayedVideos.slice(0, visibleCount).map(video => (
+                  <VideoCard
+                    key={video.id}
+                    video={video}
+                    variant="home"
+                    onSelect={handleCardClick}
+                    onDelete={onDeleteVideo}
+                    onShare={onShareVideo}
+                    onPreview={onPreviewImage}
+                  />
+                ))}
+              </AnimatePresence>
+            </div>
+            <LoadMore
+              visibleCount={visibleCount}
+              totalItems={displayedVideos.length}
+              stepSize={16}
+              onLoadMore={() => setVisibleCount((c) => c + 16)}
+              itemLabel="videos"
+            />
+          </>
         )}
       </section>
     </div>

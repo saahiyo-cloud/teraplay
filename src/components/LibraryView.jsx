@@ -1,20 +1,26 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Search, Filter, Layers } from 'kubai-icons-react/duotone';
 import { m, AnimatePresence } from 'motion/react';
 import { SPRING_LAYOUT } from '../lib/motion';
 import VideoCard from './VideoCard';
+import LoadMore from './LoadMore';
 
 export default function LibraryView({ videos, onVideoSelect, onPreviewImage, onDeleteVideo, onShareVideo }) {
   const [searchQuery, setSearchQuery] = useState('');
   const [sortKey, setSortKey] = useState('date');
   const [selectedCategory, setSelectedCategory] = useState('All');
+  const [visibleCount, setVisibleCount] = useState(16);
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
 
   const categories = ['All', 'General', 'Cinema', 'Lo-Fi', 'Animation', 'Nature', 'Tech', 'Tutorials'];
 
   const activeTab = searchParams.get('tab') || 'all';
+
+  useEffect(() => {
+    setVisibleCount(16);
+  }, [searchQuery, activeTab, selectedCategory, sortKey]);
   const setActiveTab = (tab) => {
     setSearchParams({ tab });
   };
@@ -188,7 +194,7 @@ export default function LibraryView({ videos, onVideoSelect, onPreviewImage, onD
               </h2>
               <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-5">
                 <AnimatePresence initial={false}>
-                  {libraryVideos.map(video => (
+                  {libraryVideos.slice(0, visibleCount).map(video => (
                     <VideoCard
                       key={video.id}
                       video={video}
@@ -201,6 +207,13 @@ export default function LibraryView({ videos, onVideoSelect, onPreviewImage, onD
                   ))}
                 </AnimatePresence>
               </div>
+              <LoadMore
+                visibleCount={visibleCount}
+                totalItems={libraryVideos.length}
+                stepSize={16}
+                onLoadMore={() => setVisibleCount((c) => c + 16)}
+                itemLabel="videos"
+              />
             </section>
           )}
 

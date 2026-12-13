@@ -1,7 +1,10 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Trash, Play, Calendar, Clock, EyeOff } from 'kubai-icons-react/duotone';
+import LoadMore from './LoadMore';
 
 export default function HistoryView({ history, onClearHistory, onRemoveItem, onPlayVideo }) {
+  const [visibleCount, setVisibleCount] = useState(15);
+  const stepSize = 15;
   
   const groupHistory = (items) => {
     const today = [];
@@ -36,7 +39,8 @@ export default function HistoryView({ history, onClearHistory, onRemoveItem, onP
     return date.toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' });
   };
 
-  const { today, yesterday, earlier } = groupHistory(history);
+  const visibleHistory = history.slice(0, visibleCount);
+  const { today, yesterday, earlier } = groupHistory(visibleHistory);
 
   const renderHistoryList = (list, sectionTitle) => {
     if (list.length === 0) return null;
@@ -130,11 +134,20 @@ export default function HistoryView({ history, onClearHistory, onRemoveItem, onP
       </header>
 
       {history.length > 0 ? (
-        <div className="flex flex-col">
-          {renderHistoryList(today, 'Today')}
-          {renderHistoryList(yesterday, 'Yesterday')}
-          {renderHistoryList(earlier, 'Earlier')}
-        </div>
+        <>
+          <div className="flex flex-col">
+            {renderHistoryList(today, 'Today')}
+            {renderHistoryList(yesterday, 'Yesterday')}
+            {renderHistoryList(earlier, 'Earlier')}
+          </div>
+          <LoadMore
+            visibleCount={visibleCount}
+            totalItems={history.length}
+            stepSize={stepSize}
+            onLoadMore={() => setVisibleCount((c) => c + stepSize)}
+            itemLabel="entries"
+          />
+        </>
       ) : (
         <div className="flex-1 flex flex-col items-center justify-center py-24 px-6 text-center border border-dashed border-custom-border rounded-xl bg-surface/40">
           <div className="w-16 h-16 bg-surface-elevated border border-custom-border rounded-full grid place-items-center mb-6 text-muted">

@@ -3,6 +3,7 @@ import { Play, CircleCheck, CirclePlus, Share, Maximize, Trash } from 'kubai-ico
 import { m, useReducedMotion } from 'motion/react';
 import { EASE_OUT, DURATION, SPRING_PRESS } from '../lib/motion';
 import { resolveUserAvatar, handleAvatarError } from '../utils/getAvatarUrl';
+import { formatRelativeTime } from '../utils/formatRelativeTime';
 
 const FALLBACK_THUMBNAIL = 'https://i.ibb.co/wbdZsJ5/x.jpg';
 
@@ -246,7 +247,7 @@ export default function VideoCard({
         ) : variant === 'home' ? (
           <div className="flex justify-between items-center gap-2 text-[10px] sm:text-xs text-muted mt-auto font-medium">
             <span className="font-mono shrink-0">{video.size}</span>
-            <span className="truncate">{video.timeLeft || video.relativeTime || 'In progress'}</span>
+            <span className="truncate">{video.timeLeft || formatRelativeTime(video.lastWatched || video.addedDate, video.relativeTime || 'In progress')}</span>
           </div>
         ) : (
           <div className="flex justify-between items-center gap-2 text-[10px] sm:text-xs text-muted mt-auto font-medium">
@@ -256,7 +257,7 @@ export default function VideoCard({
                 {video.category || 'General'}
               </span>
               <span className="hidden sm:inline">•</span>
-              <span className="truncate">{video.relativeTime || 'Library'}</span>
+              <span className="truncate">{formatRelativeTime(video.lastWatched || video.addedDate, video.relativeTime || 'Library')}</span>
             </div>
           </div>
         )}
