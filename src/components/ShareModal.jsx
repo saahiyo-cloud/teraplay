@@ -120,39 +120,39 @@ export default function ShareModal({ isOpen, onClose, video }) {
     <Dialog open={isOpen} onOpenChange={(open) => { if (!open) onClose(); }}>
       <DialogContent 
         showCloseButton={true} 
-        className="glass-card p-6 rounded-2xl border border-custom-border max-w-md w-full shadow-glass flex flex-col gap-6 bg-popover"
+        className="linear-panel p-6 max-w-md w-full flex flex-col gap-5 bg-surface"
       >
         {/* Header */}
         <div className="flex items-center justify-between">
-          <DialogTitle className="text-lg font-bold text-fg">Share Video</DialogTitle>
+          <DialogTitle className="text-[16px] font-semibold text-fg">Share Video</DialogTitle>
         </div>
 
         {/* Copy Link Section */}
         <div className="flex flex-col gap-2">
-          <label className="text-[11px] font-bold uppercase tracking-widest text-muted select-none">Copy Link</label>
-          <div className={`flex items-center gap-2 bg-surface border border-custom-border rounded-xl p-1.5 pl-4 focus-within:border-accent transition-colors ${!shareReady ? 'opacity-70' : ''}`}>
+          <label className="text-[11px] font-medium uppercase tracking-[0.4px] text-ink-tertiary select-none">Copy Link</label>
+          <div className={`flex items-center gap-2 bg-bg border border-custom-border rounded-md p-1 pl-3 focus-within:border-hairline-strong transition-colors ${!shareReady ? 'opacity-70' : ''}`}>
             <input
               ref={inputRef}
               type="text"
               value={isRegistering ? 'Preparing share link...' : shareUrl}
               readOnly
               disabled={!shareReady}
-              className="flex-1 bg-transparent border-none outline-none text-sm text-fg font-mono truncate select-all disabled:cursor-wait"
+              className="flex-1 bg-transparent border-none outline-none text-[13px] text-fg font-mono truncate select-all disabled:cursor-wait"
               onClick={(e) => shareReady && e.target.select()}
             />
             <Button
               onClick={handleCopy}
               disabled={!shareReady}
-              className={`shrink-0 px-5 py-2.5 h-auto rounded-lg font-bold text-sm transition-all duration-200 flex items-center gap-2 ${
+              className={`shrink-0 px-3.5 py-2 h-auto rounded-md font-medium text-[12px] transition-colors flex items-center gap-1.5 ${
                 !shareReady
-                  ? 'bg-muted/30 text-muted cursor-not-allowed'
+                  ? 'bg-surface-elevated text-muted cursor-not-allowed'
                   : copied
-                  ? 'bg-emerald-500 text-white hover:bg-emerald-600 shadow-[0_4px_12px_rgba(16,185,129,0.3)] cursor-pointer'
-                  : 'bg-accent text-bg shadow-[0_4px_12px_var(--color-accent-muted)] hover:shadow-[0_8px_20px_var(--color-accent-muted)] hover:-translate-y-0.5 active:translate-y-0 cursor-pointer'
+                  ? 'bg-semantic-success text-white cursor-pointer'
+                  : 'bg-accent hover:bg-accent-hover text-white cursor-pointer'
               }`}
             >
-              {copied ? <CircleCheck size={14} trigger="parent" /> : <Copy size={14} trigger="parent" />}
-              {isRegistering ? 'WAIT' : copied ? 'COPIED!' : 'COPY'}
+              {copied ? <CircleCheck size={13} trigger="parent" /> : <Copy size={13} trigger="parent" />}
+              {isRegistering ? 'Wait' : copied ? 'Copied' : 'Copy'}
             </Button>
           </div>
           {shareError && (
@@ -173,7 +173,7 @@ export default function ShareModal({ isOpen, onClose, video }) {
                 title={shareReady ? `Share on ${platform.name}` : 'Preparing share link...'}
               >
                 <div
-                  className="w-12 h-12 rounded-xl grid place-items-center text-white transition-all duration-200 group-hover:scale-110 group-hover:-translate-y-0.5 group-active:scale-95"
+                  className="w-12 h-12 rounded-xl grid place-items-center text-white transition-transform duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] hover-scale-subtle group-active:scale-95"
                   style={{
                     backgroundColor: platform.color,
                     boxShadow: `0 4px 14px ${platform.color}40`,

@@ -1,61 +1,56 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { Play, Pause, Zap, Shield, Database, CircleCheck, Sun, Moon, Monitor, CircleX, ExternalLink, Video, CloudLightning, Bookmark, Sparkles, CircleHelp, Sliders, Volume } from 'kubai-icons-react/duotone';
+import React, { useState, useEffect } from 'react';
+import { Play, Pause, Database, CircleCheck, Sun, Moon, CloudLightning, Bookmark, Sliders, Volume } from 'kubai-icons-react/duotone';
 import { ChevronDown, ArrowRight } from 'kubai-icons-react';
-import AuthScreen from './AuthScreen';
 import { useSettings } from '../hooks/useSettings';
 import { ACCENT_COLORS } from '../lib/accentColors';
 import { SlotText } from 'slot-text/react';
 import 'slot-text/style.css';
 
-// shadcn components
 import { Button } from '@/components/ui/button';
-import { 
-  Accordion, 
-  AccordionItem, 
-  AccordionTrigger, 
-  AccordionContent 
-} from "@/components/ui/accordion";
+import {
+  Accordion,
+  AccordionItem,
+  AccordionTrigger,
+  AccordionContent
+} from '@/components/ui/accordion';
 import {
   DropdownMenu,
   DropdownMenuTrigger,
   DropdownMenuContent,
   DropdownMenuItem
-} from "@/components/ui/dropdown-menu";
+} from '@/components/ui/dropdown-menu';
 
 export default function LandingPage({ onNavigateToAuth }) {
   const { settings, handleUpdateSettings } = useSettings(null);
-  
-  // Word rolling animation state
+
   const words = [
-    'Without Buffering',
-    'In High Definition',
-    'Directly From Cloud',
-    'To Any Device'
+    'without buffering',
+    'in high definition',
+    'directly from cloud',
+    'on any device'
   ];
   const [wordIndex, setWordIndex] = useState(0);
 
   useEffect(() => {
     const interval = setInterval(() => {
-      setWordIndex(prev => (prev + 1) % words.length);
+      setWordIndex((prev) => (prev + 1) % words.length);
     }, 3000);
     return () => clearInterval(interval);
   }, []);
-  
+
   // Interactive Mock Player State
   const [isPlaying, setIsPlaying] = useState(false);
   const [playbackTime, setPlaybackTime] = useState(0);
   const [quality, setQuality] = useState('1080p');
   const [isBuffering, setIsBuffering] = useState(false);
   const [playbackSpeed, setPlaybackSpeed] = useState(1);
-  const [prewarmIndicator, setPrewarmIndicator] = useState(false);
   const [toastMessage, setToastMessage] = useState('');
 
-  // Playback timer simulation
   useEffect(() => {
     let interval;
     if (isPlaying && !isBuffering) {
       interval = setInterval(() => {
-        setPlaybackTime(prev => {
+        setPlaybackTime((prev) => {
           if (prev >= 1420) {
             setIsPlaying(false);
             return 0;
@@ -70,12 +65,11 @@ export default function LandingPage({ onNavigateToAuth }) {
   const togglePlay = () => {
     if (!isPlaying) {
       setIsPlaying(true);
-      // Show pre-warm latency toast
-      setToastMessage('Resolving HLS streams... Pre-warming caches');
+      setToastMessage('Resolving HLS manifest · Pre-warming segments');
       setIsBuffering(true);
       setTimeout(() => {
         setIsBuffering(false);
-        setToastMessage('Stream active: 0.8s latency (Zero-stall)');
+        setToastMessage('Stream active · 0.8s latency');
         setTimeout(() => setToastMessage(''), 3000);
       }, 900);
     } else {
@@ -89,7 +83,7 @@ export default function LandingPage({ onNavigateToAuth }) {
     setToastMessage(`Switching to ${q}...`);
     setTimeout(() => {
       setIsBuffering(false);
-      setToastMessage(`Quality updated: HLS segment pre-warmed`);
+      setToastMessage(`Quality updated · ${q} pre-warmed`);
       setTimeout(() => setToastMessage(''), 2500);
     }, 600);
   };
@@ -100,14 +94,12 @@ export default function LandingPage({ onNavigateToAuth }) {
     setTimeout(() => setToastMessage(''), 2000);
   };
 
-  // Convert seconds to MM:SS
   const formatTime = (secs) => {
     const mins = Math.floor(secs / 60);
     const remainSecs = secs % 60;
     return `${mins.toString().padStart(2, '0')}:${remainSecs.toString().padStart(2, '0')}`;
   };
 
-  // Accent selector helper
   const handleSelectAccent = (colorObj) => {
     document.documentElement.style.setProperty('--color-accent', colorObj.value);
     document.documentElement.style.setProperty('--color-accent-muted', colorObj.muted);
@@ -117,7 +109,6 @@ export default function LandingPage({ onNavigateToAuth }) {
     handleUpdateSettings({ accentColor: colorObj.name });
   };
 
-  // Theme selector helper
   const handleSelectTheme = (mode) => {
     handleUpdateSettings({ themeMode: mode });
   };
@@ -130,555 +121,468 @@ export default function LandingPage({ onNavigateToAuth }) {
 
   const faqs = [
     {
-      q: "How does TeraPlay work?",
-      a: "TeraPlay is a high-speed cloud media client. When you paste a TeraBox, Terashare, or 1024terabox link, our backend bridge resolves the direct download links, generates an optimized HLS stream manifest, and caches video segments dynamically. You can stream high-definition videos with native player qualities without downloading anything."
+      q: 'How does TeraPlay work?',
+      a: 'TeraPlay is a cloud media client. When you paste a TeraBox, Terashare, or 1024terabox link, our backend bridge resolves the direct stream URLs, generates an optimized HLS manifest, and caches segments dynamically for instant playback.'
     },
     {
-      q: "What is HLS quality pre-warming?",
-      a: "Traditional cloud streaming starts with high latency while checking what qualities are available. TeraPlay runs parallel server-side probing on 1080p, 720p, 480p, and 360p streams and stores them in high-speed Redis caches. When you click play, the stream initializes in less than a second."
+      q: 'What is HLS quality pre-warming?',
+      a: 'Traditional cloud streaming stalls while probing available qualities. TeraPlay probes 1080p, 720p, 480p, and 360p streams in parallel and caches them in Redis so playback starts in under a second.'
     },
     {
-      q: "Is TeraPlay really free?",
-      a: "Yes! Currently, TeraPlay is in public beta. Every user who registers is automatically assigned to our 'Premium Pro' tier, which gives you unlimited video resolutions, zero loading restrictions, and cloud sync features completely free."
+      q: 'Is TeraPlay free to use?',
+      a: 'Yes. During public beta, every registered account gets full access to all video resolutions, parallel pre-warming, and cloud watch-history sync at zero cost.'
     },
     {
-      q: "How is watch history and progress managed?",
-      a: "When signed in, all resolved videos, favorites, and watch playback progress (down to the exact second) are synced to your account via TeraPlay Cloud. You can close a tab on your laptop and resume exactly where you left off on your mobile browser."
+      q: 'How is watch history and progress managed?',
+      a: 'When signed in, resolved videos, favorites, and exact playback timestamps sync to your account via TeraPlay Cloud so you can resume on any device.'
     },
     {
-      q: "Is my library private?",
-      a: "Absolutely. Your watch history, imported videos, and settings are saved under your secure private user profile. The only exception is the 'Discover' tab, which is a collection of public media catalogs contributed by administrators and featured creators."
+      q: 'Is my library private?',
+      a: 'Yes. Your watch history, imported videos, and settings are private to your account by default. Sharing to the public Discover feed is opt-in under Settings → Privacy.'
     }
   ];
 
   return (
     <div className="min-h-screen bg-bg text-fg font-body relative overflow-x-hidden select-none">
-      {/* Background container wrapper */}
-      {settings.showBackground !== false && (
-        <div className="absolute top-0 left-0 right-0 h-[950px] pointer-events-none z-0 overflow-hidden">
-          <div className="premium-wave-bg"></div>
-          <div className="premium-wave-tint"></div>
-          <div className="premium-wave-fade"></div>
-        </div>
-      )}
-
-      {/* Header */}
-      <header className="fixed top-0 left-0 right-0 h-16 sm:h-20 bg-glass/65 backdrop-blur-2xl border-b border-custom-border/80 z-[100] select-none">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-full flex items-center justify-between">
-          <div className="flex items-center gap-2 sm:gap-3">
-            <div className="w-8 h-8 sm:w-10 sm:h-10 bg-accent rounded-lg sm:rounded-xl grid place-items-center text-bg">
-              <svg viewBox="0 0 24 24" className="w-3.5 h-3.5 sm:w-5 sm:h-5 ml-0.5" fill="currentColor" aria-hidden="true">
+      {/* Top Navigation (56px Linear spec) */}
+      <header className="fixed top-0 left-0 right-0 h-14 bg-glass border-b border-custom-border z-[100]">
+        <div className="max-w-[1280px] mx-auto px-4 sm:px-8 h-full flex items-center justify-between">
+          <div className="flex items-center gap-2.5">
+            <div className="w-7 h-7 bg-accent rounded-md grid place-items-center text-white shrink-0">
+              <svg viewBox="0 0 24 24" className="w-3.5 h-3.5 ml-0.5" fill="currentColor" aria-hidden="true">
                 <path d="M8 5.14v13.72L19 12 8 5.14z" />
               </svg>
             </div>
-            <span className="text-lg sm:text-xl font-extrabold tracking-tight text-fg">TeraPlay</span>
+            <span className="text-[15px] font-semibold tracking-tight text-fg">TeraPlay</span>
           </div>
 
-          <div className="flex items-center gap-2 sm:gap-4">
-            {/* Quick customization toggles directly on header for Wow factor */}
-            <div className="hidden sm:flex items-center gap-2 bg-surface/50 border border-custom-border/60 p-1.5 rounded-xl">
-              {/* Color Accents */}
-              <div className="flex gap-1 pr-2 border-r border-custom-border/60">
-                {ACCENT_COLORS.map(color => (
+          <nav className="hidden md:flex items-center gap-6 text-[13px] text-muted">
+            <a href="#features" className="hover:text-fg transition-colors">Features</a>
+            <a href="#how-it-works" className="hover:text-fg transition-colors">How it works</a>
+            <a href="#pricing" className="hover:text-fg transition-colors">Beta Access</a>
+            <a href="#faq" className="hover:text-fg transition-colors">FAQ</a>
+          </nav>
+
+          <div className="flex items-center gap-2 sm:gap-3">
+            {/* Compact theme & accent switcher */}
+            <div className="hidden sm:flex items-center gap-1.5 bg-surface border border-custom-border px-2 py-1 rounded-md">
+              <div className="flex gap-1 pr-2 border-r border-custom-border">
+                {ACCENT_COLORS.map((color) => (
                   <button
                     key={color.name}
                     type="button"
                     onClick={() => handleSelectAccent(color)}
-                    className="w-5 h-5 rounded-full transition-transform hover:scale-125 cursor-pointer relative"
+                    className="w-3.5 h-3.5 rounded-full transition-transform hover:scale-115 cursor-pointer relative"
                     style={{ backgroundColor: color.hex }}
                     title={`Accent: ${color.name}`}
                   >
                     {settings.accentColor === color.name && (
-                      <div className="absolute inset-1 rounded-full bg-white/40"></div>
+                      <span className="absolute inset-0.5 rounded-full ring-1 ring-white/80" />
                     )}
                   </button>
                 ))}
               </div>
-              {/* Dark/Light Switcher */}
               <button
                 type="button"
                 onClick={() => handleSelectTheme(settings.themeMode === 'light' ? 'dark' : 'light')}
-                className="p-1 text-muted hover:text-fg rounded-lg hover:bg-white/5 transition-all cursor-pointer"
+                className="p-1 text-muted hover:text-fg rounded transition-colors cursor-pointer"
                 title="Toggle Theme"
               >
-                {settings.themeMode === 'light' ? <Moon size={15} trigger="parent" /> : <Sun size={15} trigger="parent" />}
+                {settings.themeMode === 'light' ? <Moon size={14} trigger="parent" /> : <Sun size={14} trigger="parent" />}
               </button>
             </div>
 
             <Button
               variant="ghost"
               onClick={() => openAuth('signin')}
-              className="text-xs sm:text-sm font-semibold text-fg hover:text-accent hover:bg-transparent px-2.5 py-1.5 sm:px-4 sm:py-2 transition-colors cursor-pointer"
+              className="text-[13px] font-medium text-muted hover:text-fg hover:bg-surface px-3 py-1.5 h-auto rounded-md transition-colors cursor-pointer"
             >
-              Sign In
+              Sign in
             </Button>
             <Button
               onClick={() => openAuth('signup')}
-              className="px-3.5 py-2 h-auto sm:px-5 sm:py-2.5 bg-accent text-bg hover:opacity-95 font-bold rounded-lg sm:rounded-xl text-xs transition-all hover:-translate-y-0.5 cursor-pointer"
+              className="px-3.5 py-1.5 h-auto bg-accent hover:bg-accent-hover text-white font-medium rounded-md text-[13px] transition-colors cursor-pointer"
             >
-              Get Started
+              Get started
             </Button>
           </div>
         </div>
       </header>
 
       {/* Hero Section */}
-      <section className="relative pt-28 pb-12 sm:pt-36 sm:pb-20 md:pt-44 md:pb-28 lg:py-32">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid lg:grid-cols-12 gap-12 items-center">
-            
-            {/* Hero Left Content */}
-            <div className="lg:col-span-7 flex flex-col gap-6 text-left">
-              {/* Beta Badge */}
-              <div className="inline-flex items-center gap-2 self-start rounded-full bg-accent-muted border border-accent/20 px-3.5 py-1 text-[10px] sm:text-xs font-semibold text-accent animate-pulse select-none">
-                <Sparkles size={12} className="shrink-0" trigger="parent" />
-                <span>Free Premium Pro Beta Access</span>
-              </div>
+      <section className="pt-28 pb-16 sm:pt-36 sm:pb-24">
+        <div className="max-w-[1280px] mx-auto px-4 sm:px-8">
+          <div className="max-w-3xl">
+            <div className="inline-flex items-center gap-2 rounded-full bg-surface-elevated border border-custom-border px-3 py-1 text-[12px] font-medium text-ink-muted mb-6">
+              <span className="w-1.5 h-1.5 rounded-full bg-semantic-success" />
+              <span>Public Beta · Free Pro Access</span>
+            </div>
 
-              <h1 className="text-3xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-fg leading-[1.1] md:max-w-2xl">
-                Stream TeraBox Videos <br className="hidden sm:inline" />
-                <span className="text-accent inline-block min-w-[220px] sm:min-w-[360px] md:min-w-[420px] text-left">
-                  <SlotText 
-                    text={words[wordIndex]} 
-                    options={{
-                      duration: 900,
-                      stagger: 80,
-                    }}
-                  />
+            <h1 className="text-4xl sm:text-5xl lg:text-[64px] font-semibold tracking-[-0.035em] text-fg leading-[1.06]">
+              Stream TeraBox videos{' '}
+              <span className="text-accent inline-block min-w-[220px] sm:min-w-[360px]">
+                <SlotText
+                  text={words[wordIndex]}
+                  options={{ duration: 850, stagger: 70 }}
+                />
+              </span>
+            </h1>
+
+            <p className="mt-5 text-[15px] sm:text-[18px] text-muted leading-[1.55] max-w-2xl">
+              TeraPlay turns TeraBox share links into instant, adaptive HLS streams with pre-warmed segments, quality controls, and cross-device watch history.
+            </p>
+
+            <div className="mt-8 flex flex-wrap items-center gap-3">
+              <Button
+                onClick={() => openAuth('signup')}
+                className="px-4 py-2.5 h-auto bg-accent hover:bg-accent-hover text-white font-medium rounded-md text-[14px] transition-colors flex items-center gap-2 cursor-pointer"
+              >
+                <span>Start streaming</span>
+                <ArrowRight size={15} trigger="parent" />
+              </Button>
+              <a
+                href="#how-it-works"
+                className="px-4 py-2.5 bg-surface hover:bg-surface-elevated border border-custom-border text-fg font-medium rounded-md text-[14px] transition-colors"
+              >
+                How it works
+              </a>
+            </div>
+          </div>
+
+          {/* Product UI Showcase Panel (Linear product-screenshot-card spec) */}
+          <div className="mt-14 linear-screenshot-panel p-4 sm:p-6">
+            <div className="flex items-center justify-between pb-4 mb-4 border-b border-custom-border text-[12px] text-muted">
+              <div className="flex items-center gap-2">
+                <span className="w-2.5 h-2.5 rounded-full bg-hairline-strong" />
+                <span className="w-2.5 h-2.5 rounded-full bg-hairline-strong" />
+                <span className="w-2.5 h-2.5 rounded-full bg-hairline-strong" />
+                <span className="ml-2 font-mono text-[12px] text-ink-muted">teraplay://player/demo-hls</span>
+              </div>
+              <div className="flex items-center gap-3 font-mono text-[11px]">
+                <span className="flex items-center gap-1.5 text-ink-muted">
+                  <span className={`w-1.5 h-1.5 rounded-full ${isPlaying ? 'bg-semantic-success' : 'bg-ink-tertiary'}`} />
+                  {isPlaying ? 'STREAMING' : 'IDLE'}
                 </span>
-              </h1>
-
-              <p className="text-muted text-xs sm:text-base lg:text-lg leading-relaxed max-w-xl">
-                Convert files from TeraBox sharing links into premium high-definition HLS streams. Experience instantaneous playback, quality controls, and watch history synchronization.
-              </p>
-
-              {/* Stats badges - Bento Grid on small screens, row on sm+ */}
-              <div className="grid grid-cols-2 gap-2 max-w-md mt-2 sm:grid-cols-3 sm:gap-3">
-                <div className="bg-surface/30 border border-custom-border/50 p-2.5 sm:p-3 rounded-xl backdrop-blur-sm col-span-1 sm:col-span-1">
-                  <div className="text-base sm:text-lg font-bold text-accent">0.8s</div>
-                  <div className="text-[9px] sm:text-[10px] text-muted font-medium uppercase tracking-wider">Start Time</div>
-                </div>
-                <div className="bg-surface/30 border border-custom-border/50 p-2.5 sm:p-3 rounded-xl backdrop-blur-sm col-span-1 sm:col-span-1">
-                  <div className="text-base sm:text-lg font-bold text-accent">Free Pro</div>
-                  <div className="text-[9px] sm:text-[10px] text-muted font-medium uppercase tracking-wider">Public Beta</div>
-                </div>
-                <div className="bg-surface/30 border border-custom-border/50 p-2.5 sm:p-3 rounded-xl backdrop-blur-sm col-span-2 sm:col-span-1">
-                  <div className="text-base sm:text-lg font-bold text-accent">HLS Client</div>
-                  <div className="text-[9px] sm:text-[10px] text-muted font-medium uppercase tracking-wider">Adaptive Quality</div>
-                </div>
+                <span className="text-muted border-l border-custom-border pl-3">
+                  CACHE: {isPlaying ? 'HIT' : 'READY'}
+                </span>
               </div>
-
-              <div className="mt-4 flex flex-col sm:flex-row items-center gap-4 max-w-md">
-                <Button
-                  onClick={() => openAuth('signup')}
-                  className="w-full sm:w-auto px-8 py-3.5 h-auto sm:py-4 bg-accent text-bg hover:opacity-95 font-bold rounded-xl text-sm sm:text-base transition-all duration-200 hover:-translate-y-0.5 flex items-center justify-center gap-2 cursor-pointer"
-                >
-                  <span>Start Streaming Now</span>
-                  <ArrowRight size={18} trigger="parent" />
-                </Button>
-                <Button
-                  variant="outline"
-                  render={<a href="#how-it-works" />}
-                  className="w-full sm:w-auto text-center py-3.5 h-auto sm:py-4 text-muted hover:text-fg bg-transparent hover:bg-white/5 border border-transparent hover:border-custom-border/80 px-6 rounded-xl font-bold text-sm transition-all flex items-center justify-center gap-1.5"
-                >
-                  Learn More
-                </Button>
-              </div>
-
-              <p className="text-[9px] sm:text-[10px] text-muted-500 pl-1 mt-1">
-                ⚡ No credit card required. Stream resolved links in standard browser sandbox safely.
-              </p>
             </div>
 
-            {/* Hero Right Visual: Interactive Mockup Player */}
-            <div className="lg:col-span-5 relative w-full flex justify-center group/mockup-container">
-              {/* Dynamic Ambilight Glow */}
-              <div 
-                className="absolute inset-2 -z-10 rounded-[36px] bg-cover bg-center transition-all duration-[600ms] ease-out opacity-45 blur-[45px] saturate-[1.6] pointer-events-none scale-95 group-hover/mockup-container:opacity-60 group-hover/mockup-container:scale-100"
-                style={{ 
+            <div className="relative aspect-[16/9] max-h-[460px] w-full rounded-xl overflow-hidden border border-custom-border bg-bg flex flex-col justify-between p-4 sm:p-6">
+              <div
+                className="absolute inset-0 z-0 bg-cover bg-center transition-all duration-700"
+                style={{
                   backgroundImage: `var(--mock-video-bg-url)`,
+                  filter: isPlaying ? 'brightness(0.92)' : 'brightness(0.65)'
                 }}
-              ></div>
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-black/40 z-0" />
 
-              <div className="w-full max-w-sm sm:max-w-md aspect-[4/3] sm:aspect-[4/5] bg-gradient-to-tr from-accent/5 to-accent/20 rounded-3xl p-3 md:p-4 border border-accent/20 shadow-2xl relative overflow-hidden backdrop-blur-sm flex flex-col justify-between">
-                
-                {/* Background Video Simulator image */}
-                <div className="absolute inset-0 z-0 bg-cover bg-center transition-transform duration-[10000ms] ease-out scale-105" 
-                  style={{ 
-                    backgroundImage: `var(--mock-video-bg-url)`,
-                    filter: isPlaying ? 'none' : 'brightness(0.85) contrast(1.02) blur(0.5px)'
-                  }}
-                ></div>
-
-                {/* Toast Notification for pre-warming details */}
-                {toastMessage && (
-                  <div className="absolute top-4 left-4 right-4 z-50 py-2 px-3 bg-surface/90 border border-custom-border/80 text-fg rounded-xl text-[10px] flex items-center gap-2 shadow-lg backdrop-blur-md animate-fade-in font-medium">
-                    <CloudLightning size={12} className="text-accent animate-bounce" trigger="parent" />
-                    <span>{toastMessage}</span>
-                  </div>
-                )}
-
-                {/* Mockup Header info */}
-                <div className="relative z-10 flex justify-between items-start">
-                  <div className="bg-black/60 backdrop-blur-md border border-white/10 px-2 py-1 sm:px-2.5 sm:py-1.5 rounded-lg text-white">
-                    <div className="text-[9px] sm:text-[10px] font-bold tracking-wide flex items-center gap-1.5">
-                      <div className={`w-1.5 h-1.5 rounded-full ${isPlaying ? 'bg-red-500 animate-pulse' : 'bg-zinc-500'}`}></div>
-                      <span>{isPlaying ? 'STREAMING ACTIVE' : 'CLIENT IDLE'}</span>
-                    </div>
-                  </div>
-                  <div className="bg-black/60 backdrop-blur-md border border-white/10 px-2 py-1 rounded-lg text-white text-[8px] sm:text-[9px] font-medium flex items-center gap-1">
-                    <Database size={10} className="text-accent" trigger="parent" />
-                    <span>CACHE: {isPlaying ? 'HIT' : 'READY'}</span>
-                  </div>
+              {toastMessage && (
+                <div className="relative z-20 self-start py-1.5 px-3 bg-surface/95 border border-custom-border text-fg rounded-md text-[12px] flex items-center gap-2 font-medium">
+                  <CloudLightning size={13} className="text-accent" trigger="parent" />
+                  <span>{toastMessage}</span>
                 </div>
+              )}
 
-                {/* Center play state */}
-                <div className="relative z-10 flex flex-col items-center justify-center my-auto">
-                  <Button
-                    onClick={togglePlay}
-                    size="icon"
-                    className="w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-accent text-bg flex items-center justify-center transition-all hover:scale-110 shadow-lg cursor-pointer"
-                    aria-label={isPlaying ? 'Pause Demo' : 'Play Demo'}
-                  >
-                    {isBuffering ? (
-                      <div className="w-5 h-5 sm:w-6 sm:h-6 border-2 border-bg border-t-transparent rounded-full animate-spin"></div>
-                    ) : isPlaying ? (
-                      <Pause size={20} className="sm:w-6 sm:h-6" trigger="parent" />
-                    ) : (
-                      <Play size={20} className="sm:w-6 sm:h-6 sm:ml-1 ml-0.5" trigger="parent" />
-                    )}
-                  </Button>
-                  {!isPlaying && (
-                    <span className="text-[9px] sm:text-[10px] font-bold text-white/80 mt-2 sm:mt-3 bg-black/40 backdrop-blur-md px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-full border border-white/5 uppercase tracking-wider">
-                      Demo Live HLS Switcher
-                    </span>
+              <div className="relative z-10 flex flex-col items-center justify-center my-auto">
+                <button
+                  type="button"
+                  onClick={togglePlay}
+                  className="w-14 h-14 rounded-full bg-accent hover:bg-accent-hover text-white flex items-center justify-center transition-colors cursor-pointer"
+                  aria-label={isPlaying ? 'Pause Demo' : 'Play Demo'}
+                >
+                  {isBuffering ? (
+                    <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                  ) : isPlaying ? (
+                    <Pause size={22} trigger="parent" />
+                  ) : (
+                    <Play size={22} className="ml-0.5" trigger="parent" />
                   )}
+                </button>
+                {!isPlaying && (
+                  <span className="text-[11px] font-medium text-white/85 mt-3 bg-black/60 px-2.5 py-1 rounded-md border border-white/10">
+                    Interactive HLS Demo
+                  </span>
+                )}
+              </div>
+
+              {/* Player Controls Bar */}
+              <div className="relative z-10 bg-surface/95 border border-custom-border p-3 rounded-lg flex flex-col gap-2">
+                <div className="flex items-center justify-between text-[12px]">
+                  <span className="text-fg font-medium truncate">Cinematic_Demo_1080p.mp4</span>
+                  <span className="font-mono text-[11px] text-muted">{formatTime(playbackTime)} / 23:40</span>
                 </div>
 
-                {/* Player Controls Bar */}
-                <div className="relative z-10 bg-black/70 border border-white/10 p-3 rounded-2xl backdrop-blur-lg flex flex-col gap-2">
-                  <div className="text-[10px] text-white/90 font-medium truncate">
-                    Cinematic_Demo_1080p.mp4
-                  </div>
-
-                  <div className="flex items-center justify-between text-[9px] text-white/70">
-                    <div className="flex items-center gap-2">
-                      <button onClick={togglePlay} className="hover:text-white transition-colors">
-                        {isPlaying ? <Pause size={12} trigger="parent" /> : <Play size={12} trigger="parent" />}
-                      </button>
-                      <span>{formatTime(playbackTime)} / 23:40</span>
-                    </div>
-
-                    <div className="flex items-center gap-2">
-                      <Volume size={12} className="opacity-70 mr-1" trigger="parent" />
-                      
-                      {/* Speed selection popup */}
-                      <DropdownMenu>
-                        <DropdownMenuTrigger render={
-                          <button className="px-2 py-0.5 bg-white/10 hover:bg-white/20 border border-white/10 rounded text-white flex items-center gap-1 font-semibold cursor-pointer outline-none">
-                            <span>{playbackSpeed}x</span>
-                            <ChevronDown size={8} trigger="parent" />
-                          </button>
-                        } />
-                        <DropdownMenuContent align="end" side="top" className="w-20 bg-zinc-950 border border-white/10 rounded-xl overflow-hidden shadow-2xl p-1 flex flex-col z-[110]">
-                          {[0.5, 1, 1.25, 1.5, 2].map(speed => (
-                            <DropdownMenuItem
-                              key={speed}
-                              onClick={() => handleSpeedChange(speed)}
-                              className={`px-2.5 py-1.5 text-left hover:bg-white/10 w-full transition-colors flex items-center justify-between text-[9px] cursor-pointer rounded-md outline-none ${playbackSpeed === speed ? 'text-accent font-bold' : 'text-white/80'}`}
-                            >
-                              <span>{speed}x</span>
-                              {playbackSpeed === speed && <CircleCheck size={8} trigger="parent" />}
-                            </DropdownMenuItem>
-                          ))}
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-
-                      {/* Quality selection popup */}
-                      <DropdownMenu>
-                        <DropdownMenuTrigger render={
-                          <button className="px-2 py-0.5 bg-white/10 hover:bg-white/20 border border-white/10 rounded text-white flex items-center gap-1 font-semibold cursor-pointer outline-none">
-                            <span>{quality}</span>
-                            <ChevronDown size={8} trigger="parent" />
-                          </button>
-                        } />
-                        <DropdownMenuContent align="end" side="top" className="w-24 bg-zinc-950 border border-white/10 rounded-xl overflow-hidden shadow-2xl p-1 flex flex-col z-[110]">
-                          {['1080p', '720p', '480p', 'Auto'].map(q => (
-                            <DropdownMenuItem
-                              key={q}
-                              onClick={() => handleQualityChange(q)}
-                              className={`px-2.5 py-1.5 text-left hover:bg-white/10 w-full transition-colors flex items-center justify-between text-[9px] cursor-pointer rounded-md outline-none ${quality === q ? 'text-accent font-bold' : 'text-white/80'}`}
-                            >
-                              <span>{q}</span>
-                              {quality === q && <CircleCheck size={8} trigger="parent" />}
-                            </DropdownMenuItem>
-                          ))}
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                    </div>
-                  </div>
-
-                  {/* Progress slide */}
-                  <div className="w-full h-1 bg-white/20 rounded-full overflow-hidden relative">
-                    <div 
-                      className="h-full bg-accent transition-all duration-300"
-                      style={{ width: `${(playbackTime / 1420) * 100}%` }}
-                    ></div>
-                    <div className="absolute top-0 bottom-0 left-0 bg-white/10" style={{ width: '65%' }}></div> {/* Mock load buffer */}
-                  </div>
+                <div className="w-full h-1 bg-surface-3 rounded-full overflow-hidden relative">
+                  <div
+                    className="h-full bg-accent transition-all duration-300"
+                    style={{ width: `${(playbackTime / 1420) * 100}%` }}
+                  />
+                  <div className="absolute top-0 bottom-0 left-0 bg-white/15" style={{ width: '65%' }} />
                 </div>
 
+                <div className="flex items-center justify-between text-[12px] text-muted pt-0.5">
+                  <div className="flex items-center gap-3">
+                    <button onClick={togglePlay} className="hover:text-fg transition-colors cursor-pointer">
+                      {isPlaying ? <Pause size={14} trigger="parent" /> : <Play size={14} trigger="parent" />}
+                    </button>
+                    <Volume size={14} className="opacity-70" trigger="parent" />
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    <DropdownMenu>
+                      <DropdownMenuTrigger render={
+                        <button className="px-2 py-0.5 bg-surface-elevated hover:bg-surface-3 border border-custom-border rounded text-fg flex items-center gap-1 text-[11px] font-medium cursor-pointer outline-none">
+                          <span>{playbackSpeed}x</span>
+                          <ChevronDown size={10} trigger="parent" />
+                        </button>
+                      } />
+                      <DropdownMenuContent align="end" side="top" className="w-20 bg-surface border border-custom-border rounded-lg p-1 flex flex-col z-[110]">
+                        {[0.5, 1, 1.25, 1.5, 2].map((speed) => (
+                          <DropdownMenuItem
+                            key={speed}
+                            onClick={() => handleSpeedChange(speed)}
+                            className={`px-2 py-1 text-left hover:bg-surface-elevated w-full transition-colors flex items-center justify-between text-[11px] cursor-pointer rounded outline-none ${playbackSpeed === speed ? 'text-accent font-semibold' : 'text-fg'}`}
+                          >
+                            <span>{speed}x</span>
+                            {playbackSpeed === speed && <CircleCheck size={10} trigger="parent" />}
+                          </DropdownMenuItem>
+                        ))}
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+
+                    <DropdownMenu>
+                      <DropdownMenuTrigger render={
+                        <button className="px-2 py-0.5 bg-surface-elevated hover:bg-surface-3 border border-custom-border rounded text-fg flex items-center gap-1 text-[11px] font-medium cursor-pointer outline-none">
+                          <span>{quality}</span>
+                          <ChevronDown size={10} trigger="parent" />
+                        </button>
+                      } />
+                      <DropdownMenuContent align="end" side="top" className="w-24 bg-surface border border-custom-border rounded-lg p-1 flex flex-col z-[110]">
+                        {['1080p', '720p', '480p', 'Auto'].map((q) => (
+                          <DropdownMenuItem
+                            key={q}
+                            onClick={() => handleQualityChange(q)}
+                            className={`px-2 py-1 text-left hover:bg-surface-elevated w-full transition-colors flex items-center justify-between text-[11px] cursor-pointer rounded outline-none ${quality === q ? 'text-accent font-semibold' : 'text-fg'}`}
+                          >
+                            <span>{q}</span>
+                            {quality === q && <CircleCheck size={10} trigger="parent" />}
+                          </DropdownMenuItem>
+                        ))}
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </div>
+                </div>
               </div>
             </div>
-
           </div>
         </div>
       </section>
 
-      {/* Social Proof Stats Banner */}
-      <section className="bg-surface/30 border-y border-custom-border/80 py-10 backdrop-blur-sm select-none">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-8 text-center">
+      {/* Metrics Strip */}
+      <section className="border-y border-custom-border bg-surface/50 py-10">
+        <div className="max-w-[1280px] mx-auto px-4 sm:px-8">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-8">
             <div>
-              <div className="text-3xl font-extrabold text-accent">1.2s</div>
-              <div className="mt-1 text-xs text-muted font-medium">Average Manifest Load Time</div>
+              <div className="text-2xl sm:text-3xl font-semibold tracking-tight text-fg font-mono">0.8s</div>
+              <div className="mt-1 text-[13px] text-muted">Average manifest load time</div>
             </div>
             <div>
-              <div className="text-3xl font-extrabold text-accent">Zero-Stall</div>
-              <div className="mt-1 text-xs text-muted font-medium">HLS Level Quality Switching</div>
+              <div className="text-2xl sm:text-3xl font-semibold tracking-tight text-fg">Zero-stall</div>
+              <div className="mt-1 text-[13px] text-muted">Adaptive HLS quality switching</div>
             </div>
             <div>
-              <div className="text-3xl font-extrabold text-accent">99.9%</div>
-              <div className="mt-1 text-xs text-muted font-medium">Bridge API Resolution Uptime</div>
+              <div className="text-2xl sm:text-3xl font-semibold tracking-tight text-fg font-mono">99.9%</div>
+              <div className="mt-1 text-[13px] text-muted">Bridge resolution uptime</div>
             </div>
             <div>
-              <div className="text-3xl font-extrabold text-accent">100%</div>
-              <div className="mt-1 text-xs text-muted font-medium">Secure Browser Sandbox</div>
+              <div className="text-2xl sm:text-3xl font-semibold tracking-tight text-fg">Private</div>
+              <div className="mt-1 text-[13px] text-muted">Opt-in public sharing only</div>
             </div>
           </div>
         </div>
       </section>
 
-      {/* Bento Grid Features Section */}
-      <section className="py-20 md:py-28 lg:py-32">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center mb-16 select-none">
-            <h2 className="text-3xl sm:text-4xl font-bold tracking-tight text-fg">
-              A Premium Cloud Media Experience
+      {/* Features Grid */}
+      <section id="features" className="py-24">
+        <div className="max-w-[1280px] mx-auto px-4 sm:px-8">
+          <div className="max-w-2xl mb-12">
+            <div className="text-[13px] font-medium tracking-[0.4px] uppercase text-accent mb-3">Architecture</div>
+            <h2 className="text-3xl sm:text-[40px] font-semibold tracking-[-0.025em] text-fg leading-[1.15]">
+              Built for instant cloud playback
             </h2>
-            <p className="mt-4 text-muted text-sm sm:text-base max-w-2xl mx-auto">
-              We leverage cutting-edge caching pipelines to provide a gorgeous client interface that outmatches standard cloud player platforms.
+            <p className="mt-3 text-muted text-[15px] sm:text-[16px] leading-relaxed">
+              Parallel stream resolution, Redis segment caching, and a focused player interface designed to stay out of the way.
             </p>
           </div>
 
-          <div className="grid grid-cols-2 md:grid-cols-6 gap-4">
-            
-            {/* Bento Grid Card 1: Main feature (Spans 4 col on md, 2 col by default) */}
-            <div className="col-span-2 md:col-span-4 bg-gradient-to-br from-accent/5 via-accent/10 to-accent-muted rounded-3xl p-5 sm:p-8 border border-accent/20 min-h-[240px] sm:min-h-[300px] flex flex-col justify-between text-left relative overflow-hidden group hover:translate-y-[-4px] hover:shadow-[0_8px_30px_var(--color-accent-muted)] hover:border-accent/40 transition-all duration-700 ease-[cubic-bezier(0.16,1,0.3,1)]">
-              <div className="absolute top-5 right-5 p-2 sm:p-3 bg-accent/20 rounded-2xl text-accent">
-                <CloudLightning size={20} className="sm:w-6 sm:h-6" trigger="parent" />
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div className="md:col-span-2 linear-panel p-6 flex flex-col justify-between min-h-[220px] hover:bg-surface-elevated hover:border-hairline-strong transition-colors">
+              <div className="w-9 h-9 rounded-md bg-surface-elevated border border-custom-border grid place-items-center text-accent">
+                <CloudLightning size={18} trigger="parent" />
               </div>
-              <div className="max-w-md mt-10 sm:mt-24">
-                <div className="inline-flex items-center gap-1 bg-accent/10 text-accent text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full mb-3">
-                  Core tech
+              <div className="mt-8">
+                <h3 className="text-[18px] font-medium tracking-[-0.015em] text-fg mb-1.5">HLS quality pre-warming</h3>
+                <p className="text-muted text-[14px] leading-relaxed max-w-xl">
+                  Our backend probes 1080p, 720p, 480p, and 360p streams in parallel and caches manifests in Redis so quality switches happen without stalling.
+                </p>
+              </div>
+            </div>
+
+            <div className="linear-panel p-6 flex flex-col justify-between min-h-[220px] hover:bg-surface-elevated hover:border-hairline-strong transition-colors">
+              <div className="w-9 h-9 rounded-md bg-surface-elevated border border-custom-border grid place-items-center text-accent">
+                <Bookmark size={18} trigger="parent" />
+              </div>
+              <div className="mt-8">
+                <h3 className="text-[18px] font-medium tracking-[-0.015em] text-fg mb-1.5">Synced library</h3>
+                <p className="text-muted text-[14px] leading-relaxed">
+                  Bookmark resolved videos, organize favorites, and resume playback to the exact second across devices.
+                </p>
+              </div>
+            </div>
+
+            <div className="linear-panel p-6 flex flex-col justify-between min-h-[220px] hover:bg-surface-elevated hover:border-hairline-strong transition-colors">
+              <div className="w-9 h-9 rounded-md bg-surface-elevated border border-custom-border grid place-items-center text-accent">
+                <Sliders size={18} trigger="parent" />
+              </div>
+              <div className="mt-8">
+                <h3 className="text-[18px] font-medium tracking-[-0.015em] text-fg mb-1.5">Keyboard-first HUD</h3>
+                <p className="text-muted text-[14px] leading-relaxed">
+                  Control playback, seek, volume, fullscreen, and mute with single-key shortcuts plus theme and accent customization.
+                </p>
+              </div>
+            </div>
+
+            <div className="md:col-span-2 linear-panel p-6 flex flex-col justify-between min-h-[220px] hover:bg-surface-elevated hover:border-hairline-strong transition-colors">
+              <div className="flex items-start justify-between gap-4">
+                <div className="w-9 h-9 rounded-md bg-surface-elevated border border-custom-border grid place-items-center text-accent">
+                  <Database size={18} trigger="parent" />
                 </div>
-                <h3 className="text-base sm:text-2xl font-extrabold text-fg mb-2">HLS quality pre-warming</h3>
-                <p className="text-muted text-[11px] sm:text-sm leading-relaxed">
-                  Our Flask & Upstash Redis middleware caches valid file streams in parallel. That means when you select quality toggles, segments switch instantly without buffer stuttering.
-                </p>
-              </div>
-            </div>
-
-            {/* Bento Grid Card 2: Personal Library (Spans 2 col on md, 1 col by default) */}
-            <div className="col-span-1 md:col-span-2 bg-surface/30 border border-custom-border/80 hover:border-accent/40 hover:shadow-[0_8px_30px_var(--color-accent-muted)] rounded-3xl p-5 sm:p-8 flex flex-col justify-between text-left backdrop-blur-sm transition-all duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] hover:translate-y-[-4px]">
-              <div className="w-9 h-9 sm:w-12 sm:h-12 bg-accent/15 border border-accent/25 rounded-2xl grid place-items-center text-accent">
-                <Bookmark size={16} className="sm:w-5 sm:h-5" trigger="parent" />
-              </div>
-              <div className="mt-5 sm:mt-8">
-                <h3 className="text-sm sm:text-lg font-bold text-fg mb-1.5 sm:mb-2">Secure Library</h3>
-                <p className="text-muted text-[10px] sm:text-xs leading-normal sm:leading-relaxed">
-                  Add custom resolved videos, group items into bookmarks, and access watch progress logs on any device automatically.
-                </p>
-              </div>
-            </div>
-
-            {/* Bento Grid Card 3: Theme Personalization (Spans 2 col on md, 1 col by default) */}
-            <div className="col-span-1 md:col-span-2 bg-surface/30 border border-custom-border/80 hover:border-accent/40 hover:shadow-[0_8px_30px_var(--color-accent-muted)] rounded-3xl p-5 sm:p-8 flex flex-col justify-between text-left backdrop-blur-sm transition-all duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] hover:translate-y-[-4px]">
-              <div className="w-9 h-9 sm:w-12 sm:h-12 bg-accent/15 border border-accent/25 rounded-2xl grid place-items-center text-accent">
-                <Sliders size={16} className="sm:w-5 sm:h-5" trigger="parent" />
-              </div>
-              <div className="mt-5 sm:mt-8">
-                <h3 className="text-sm sm:text-lg font-bold text-fg mb-1.5 sm:mb-2">Bespoke Styling</h3>
-                <p className="text-muted text-[10px] sm:text-xs leading-normal sm:leading-relaxed">
-                  Tailor visual elements using our theme customizer. Select colors, switch light/dark/OS modes, and manage interface layouts.
-                </p>
-              </div>
-            </div>
-
-            {/* Bento Grid Card 4: Link compatibility (Spans 4 col on md, 2 col by default) */}
-            <div className="col-span-2 md:col-span-4 bg-gradient-to-tr from-surface/20 to-surface-elevated/40 border border-custom-border/80 hover:border-accent/40 hover:shadow-[0_8px_30px_var(--color-accent-muted)] rounded-3xl p-5 sm:p-8 flex flex-col justify-between text-left backdrop-blur-sm transition-all duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] hover:translate-y-[-4px]">
-              <div className="flex justify-between items-start">
-                <div className="w-9 h-9 sm:w-12 sm:h-12 bg-accent/15 border border-accent/25 rounded-2xl grid place-items-center text-accent">
-                  <Database size={16} className="sm:w-5 sm:h-5" trigger="parent" />
-                </div>
-                <div className="flex flex-wrap gap-1 sm:gap-2 justify-end max-w-[70%]">
-                  <span className="bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 font-bold text-[7px] sm:text-[8px] uppercase px-1.5 py-0.5 rounded-full">terabox</span>
-                  <span className="bg-blue-500/10 border border-blue-500/20 text-blue-400 font-bold text-[7px] sm:text-[8px] uppercase px-1.5 py-0.5 rounded-full">terashare</span>
-                  <span className="bg-purple-500/10 border border-purple-500/20 text-purple-400 font-bold text-[7px] sm:text-[8px] uppercase px-1.5 py-0.5 rounded-full">1024terabox</span>
+                <div className="flex flex-wrap gap-1.5">
+                  {['terabox', 'terashare', '1024terabox'].map((domain) => (
+                    <span
+                      key={domain}
+                      className="px-2 py-0.5 rounded-full bg-surface-elevated border border-custom-border text-[11px] font-mono text-ink-muted"
+                    >
+                      {domain}
+                    </span>
+                  ))}
                 </div>
               </div>
-              <div className="mt-5 sm:mt-8">
-                <h3 className="text-base sm:text-lg font-bold text-fg mb-1.5 sm:mb-2">Universal Link Compatibility</h3>
-                <p className="text-muted text-[11px] sm:text-sm leading-normal sm:leading-relaxed">
-                  Accepts standard formats from TeraBox share domains. Restructured API requests check validation codes and return complete meta tags including duration, resolution list, and file thumbnail cover.
+              <div className="mt-8">
+                <h3 className="text-[18px] font-medium tracking-[-0.015em] text-fg mb-1.5">Universal link compatibility</h3>
+                <p className="text-muted text-[14px] leading-relaxed max-w-xl">
+                  Paste any supported share URL to extract metadata, thumbnails, multi-file folder trees, and automatic stale-URL re-resolution.
                 </p>
               </div>
             </div>
-
           </div>
         </div>
       </section>
 
-      {/* How It Works Section */}
-      <section id="how-it-works" className="bg-surface/10 py-20 md:py-28 lg:py-32 border-y border-custom-border/60 backdrop-blur-sm select-none">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <h2 className="text-3xl font-bold text-center text-fg mb-16">
-            Get Streaming in 3 Steps
-          </h2>
-          
-          <div className="grid grid-cols-3 gap-3 sm:gap-8 md:gap-12 relative">
-            
-            {/* Visual guide line behind circle indicators */}
-            <div className="absolute top-5 sm:top-8 left-[16%] right-[16%] h-[1px] sm:h-[2px] bg-gradient-to-r from-accent/40 via-transparent to-accent/40 z-0"></div>
-
-            <div className="text-center relative z-10 flex flex-col items-center">
-              <div className="w-10 h-10 sm:w-16 sm:h-16 rounded-full bg-accent/10 border border-accent/30 text-accent font-extrabold text-xs sm:text-lg flex items-center justify-center shadow-lg shadow-accent/5 mb-3 sm:mb-6">
-                1
-              </div>
-              <h3 className="text-[11px] sm:text-lg font-bold text-fg mb-1 sm:mb-2">Copy TeraBox URL</h3>
-              <p className="text-muted text-[9px] sm:text-xs max-w-xs leading-normal sm:leading-relaxed px-1 sm:px-0">
-                Grab any sharing URL from your TeraBox account, private share or community link.
-              </p>
-            </div>
-
-            <div className="text-center relative z-10 flex flex-col items-center">
-              <div className="w-10 h-10 sm:w-16 sm:h-16 rounded-full bg-accent/10 border border-accent/30 text-accent font-extrabold text-xs sm:text-lg flex items-center justify-center shadow-lg shadow-accent/5 mb-3 sm:mb-6">
-                2
-              </div>
-              <h3 className="text-[11px] sm:text-lg font-bold text-fg mb-1 sm:mb-2">Paste & Resolve</h3>
-              <p className="text-muted text-[9px] sm:text-xs max-w-xs leading-normal sm:leading-relaxed px-1 sm:px-0">
-                Insert it into our input interface. Our cloud workers resolve signatures.
-              </p>
-            </div>
-
-            <div className="text-center relative z-10 flex flex-col items-center">
-              <div className="w-10 h-10 sm:w-16 sm:h-16 rounded-full bg-accent/10 border border-accent/30 text-accent font-extrabold text-xs sm:text-lg flex items-center justify-center shadow-lg shadow-accent/5 mb-3 sm:mb-6">
-                3
-              </div>
-              <h3 className="text-[11px] sm:text-lg font-bold text-fg mb-1 sm:mb-2">Stream in HD</h3>
-              <p className="text-muted text-[9px] sm:text-xs max-w-xs leading-normal sm:leading-relaxed px-1 sm:px-0">
-                Enjoy zero-latency loading and select custom quality streams.
-              </p>
-            </div>
-
-          </div>
-        </div>
-      </section>
-
-      {/* Pricing / Public Beta Access Tier */}
-      <section className="py-12 sm:py-20 md:py-28 lg:py-32">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center mb-8 sm:mb-16 select-none">
-            <h2 className="text-2xl sm:text-4xl font-bold tracking-tight text-fg">
-              Pricing Options
+      {/* How It Works */}
+      <section id="how-it-works" className="py-24 border-y border-custom-border bg-surface/30">
+        <div className="max-w-[1280px] mx-auto px-4 sm:px-8">
+          <div className="max-w-xl mb-12">
+            <div className="text-[13px] font-medium tracking-[0.4px] uppercase text-accent mb-3">Workflow</div>
+            <h2 className="text-3xl sm:text-[40px] font-semibold tracking-[-0.025em] text-fg leading-[1.15]">
+              Three steps to playback
             </h2>
-            <p className="mt-2 sm:mt-4 text-muted text-xs sm:text-base max-w-xl mx-auto">
-              Our beta release offers full premium capabilities at no cost.
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            {[
+              { step: '01', title: 'Copy share URL', desc: 'Grab any video or folder link from TeraBox, Terashare, or 1024terabox.' },
+              { step: '02', title: 'Paste & resolve', desc: 'TeraPlay resolves signed stream URLs and pre-warms HLS segments in Redis.' },
+              { step: '03', title: 'Stream in HD', desc: 'Play immediately with adaptive quality, speed controls, and cloud progress sync.' }
+            ].map((item) => (
+              <div key={item.step} className="linear-panel p-6">
+                <div className="font-mono text-[12px] text-accent mb-4">{item.step}</div>
+                <h3 className="text-[17px] font-medium text-fg mb-2">{item.title}</h3>
+                <p className="text-[14px] text-muted leading-relaxed">{item.desc}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Pricing / Public Beta Access */}
+      <section id="pricing" className="py-24">
+        <div className="max-w-[1280px] mx-auto px-4 sm:px-8">
+          <div className="text-center max-w-xl mx-auto mb-12">
+            <div className="text-[13px] font-medium tracking-[0.4px] uppercase text-accent mb-3">Access</div>
+            <h2 className="text-3xl sm:text-[40px] font-semibold tracking-[-0.025em] text-fg leading-[1.15]">
+              Free during public beta
+            </h2>
+            <p className="mt-3 text-muted text-[15px]">
+              Every account includes full HD streaming, folder browsing, and cloud sync.
             </p>
           </div>
 
-          <div className="max-w-md mx-auto px-2 sm:px-0">
-            {/* Pro Plan Card - Highly styled */}
-            <div className="glass-card border-2 border-accent relative p-6 sm:p-8 rounded-3xl bg-surface/50 backdrop-blur-md shadow-2xl scale-100 sm:scale-105">
-              
-              <div className="absolute top-0 right-1/2 translate-x-1/2 -translate-y-1/2 bg-accent text-bg px-4 py-1.5 rounded-full font-bold text-[9px] uppercase tracking-wider whitespace-nowrap">
-                Most Popular / Public Beta
+          <div className="max-w-md mx-auto">
+            <div className="bg-surface-elevated border border-hairline-strong rounded-xl p-6">
+              <div className="flex items-center justify-between">
+                <h3 className="text-[20px] font-semibold tracking-[-0.02em] text-fg">Premium Pro</h3>
+                <span className="px-2.5 py-0.5 rounded-full bg-accent-muted text-accent text-[11px] font-medium">
+                  Public Beta
+                </span>
+              </div>
+              <p className="text-muted text-[13px] mt-1">Full access to HLS streaming and cloud sync.</p>
+
+              <div className="mt-6 flex items-baseline gap-1.5">
+                <span className="text-4xl font-semibold tracking-tight text-fg">$0</span>
+                <span className="text-muted text-[13px]">/ month</span>
               </div>
 
-              <div className="text-left select-none">
-                <h3 className="text-lg sm:text-xl font-bold text-fg">Premium Pro</h3>
-                <p className="text-muted text-[10px] sm:text-xs mt-1">Full access to HLS streaming tools.</p>
-                <div className="mt-4 sm:mt-6 flex items-baseline gap-1.5">
-                  <span className="text-4xl sm:text-5xl font-black text-fg">$0</span>
-                  <span className="text-muted text-xs sm:text-sm font-semibold">/ lifetime</span>
-                </div>
-                <div className="mt-2 text-accent text-[10px] sm:text-xs font-bold bg-accent/10 py-1.5 px-3 rounded-lg inline-block">
-                  Free Access in Public Beta
-                </div>
-              </div>
-
-              {/* Feature check list */}
-              <ul className="mt-6 sm:mt-8 space-y-3 sm:space-y-4 border-t border-custom-border/60 pt-5 sm:pt-6 text-left text-[11px] sm:text-xs select-none">
+              <ul className="mt-6 space-y-3 border-t border-custom-border pt-6 text-[13px]">
                 {[
-                  "Unlimited TeraBox resolutions & link decodes",
-                  "HD quality switcher option (1080p / 720p / 480p / 360p)",
-                  "Parallel API query resolving with pre-warming",
-                  "Secure Watch History & playlist bookmarks",
-                  "Custom theme accents and dark/light modes",
-                  "Priority server stream proxies (Zero-Stall)"
+                  'Unlimited TeraBox link resolutions',
+                  'Adaptive quality switcher (1080p / 720p / 480p / 360p)',
+                  'Parallel stream probing & Redis pre-warming',
+                  'Synced watch history, favorites & share links',
+                  'Custom themes, accents & keyboard shortcuts'
                 ].map((feature, idx) => (
-                  <li key={idx} className="flex items-center gap-3">
-                    <div className="w-4 h-4 rounded-full bg-accent/15 grid place-items-center text-accent shrink-0">
-                      <CircleCheck size={10} trigger="parent" />
-                    </div>
-                    <span className="text-fg/90">{feature}</span>
+                  <li key={idx} className="flex items-center gap-2.5 text-ink-muted">
+                    <CircleCheck size={15} className="text-semantic-success shrink-0" trigger="parent" />
+                    <span>{feature}</span>
                   </li>
                 ))}
               </ul>
 
-              <div className="mt-6 sm:mt-8">
-                <button
-                  onClick={() => openAuth('signup')}
-                  className="w-full py-3 sm:py-3.5 bg-accent text-bg hover:opacity-95 font-bold rounded-xl text-sm transition-all hover:-translate-y-0.5 cursor-pointer animate-none"
-                >
-                  Register Free Account
-                </button>
-              </div>
-
-              <p className="mt-4 text-[9px] sm:text-[10px] text-muted text-center">
-                Instant registration. Cloud synchronization via secure database.
-              </p>
+              <button
+                onClick={() => openAuth('signup')}
+                className="mt-6 w-full py-2.5 px-4 bg-accent hover:bg-accent-hover text-white font-medium rounded-md text-[14px] transition-colors cursor-pointer"
+              >
+                Create free account
+              </button>
             </div>
           </div>
         </div>
       </section>
 
       {/* FAQs Section */}
-      <section className="py-12 sm:py-20 md:py-28 lg:py-32 bg-surface/5 border-t border-custom-border/60">
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center mb-8 sm:mb-16 select-none flex flex-col items-center">
-            <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-accent/10 border border-accent/30 text-accent grid place-items-center mb-3 sm:mb-4">
-              <CircleHelp size={20} className="sm:w-[22px] sm:h-[22px]" trigger="parent" />
-            </div>
-            <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-fg">
-              Frequently Asked Questions
+      <section id="faq" className="py-24 border-t border-custom-border">
+        <div className="max-w-3xl mx-auto px-4 sm:px-8">
+          <div className="mb-10">
+            <div className="text-[13px] font-medium tracking-[0.4px] uppercase text-accent mb-3">FAQ</div>
+            <h2 className="text-3xl font-semibold tracking-[-0.02em] text-fg">
+              Frequently asked questions
             </h2>
-            <p className="mt-2 text-muted text-xs sm:text-sm">
-              Answers to common technical queries about TeraPlay streaming infrastructure.
-            </p>
           </div>
 
-          <Accordion type="single" collapsible className="space-y-3 sm:space-y-4 text-left">
+          <Accordion type="single" collapsible className="space-y-2.5">
             {faqs.map((faq, idx) => (
-              <AccordionItem 
-                key={idx} 
+              <AccordionItem
+                key={idx}
                 value={`faq-${idx}`}
-                className="glass-card border border-custom-border/80 rounded-2xl overflow-hidden backdrop-blur-sm px-4 sm:px-6 py-1"
+                className="linear-panel px-5 py-0.5"
               >
-                <AccordionTrigger className="w-full py-4 sm:py-5 flex items-center justify-between text-left font-bold text-xs sm:text-base text-fg hover:no-underline transition-all cursor-pointer">
+                <AccordionTrigger className="w-full py-4 flex items-center justify-between text-left font-medium text-[15px] text-fg hover:no-underline cursor-pointer">
                   {faq.q}
                 </AccordionTrigger>
-                <AccordionContent className="text-[11px] sm:text-sm text-muted leading-relaxed border-t border-custom-border/40 pt-3 sm:pt-4">
+                <AccordionContent className="text-[14px] text-muted leading-relaxed border-t border-custom-border pt-3 pb-4">
                   {faq.a}
                 </AccordionContent>
               </AccordionItem>
@@ -687,62 +591,51 @@ export default function LandingPage({ onNavigateToAuth }) {
         </div>
       </section>
 
-      {/* Final Call to Action Section */}
-      <section className="py-12 sm:py-16 bg-gradient-to-b from-transparent to-accent-muted/10 relative overflow-hidden select-none">
-        {/* Glowing background spotlight */}
-        <div className="absolute top-1/2 left-1/4 -translate-y-1/2 w-[280px] h-[280px] sm:w-[500px] sm:h-[500px] bg-accent/5 rounded-full blur-[80px] sm:blur-[120px] pointer-events-none z-0"></div>
-
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-left relative z-10 flex flex-col items-start gap-4">
-          <h2 className="text-2xl sm:text-4xl font-extrabold tracking-tight text-fg leading-tight">
-            Ready to Upgrade Your Streaming?
-          </h2>
-          <p className="text-muted text-xs sm:text-base max-w-xl leading-relaxed">
-            Register your free account today during our public beta and experience instantaneous, high-definition streaming directly from the cloud.
-          </p>
-
-          <button
-            onClick={() => openAuth('signup')}
-            className="px-6 py-3 bg-accent text-bg hover:opacity-95 font-bold rounded-xl text-sm sm:text-base transition-all hover:scale-105 hover:shadow-[0_0_25px_var(--accent-muted)] flex items-center justify-center gap-2 cursor-pointer mt-1 sm:mt-2"
-          >
-            <span>Get Started for Free</span>
-            <ArrowRight size={16} className="sm:w-[18px] sm:h-[18px]" trigger="parent" />
-          </button>
-
-          <div className="flex items-center gap-2 text-[9px] sm:text-[10px] text-muted mt-1">
-            <span>Unlimited streams</span>
-            <span className="opacity-40">•</span>
-            <span>Zero buffering</span>
-            <span className="opacity-40">•</span>
-            <span>Cloud sync</span>
+      {/* Final CTA Banner */}
+      <section className="py-24">
+        <div className="max-w-[1280px] mx-auto px-4 sm:px-8">
+          <div className="linear-panel p-8 sm:p-12 flex flex-col md:flex-row md:items-center md:justify-between gap-6">
+            <div className="max-w-xl">
+              <h2 className="text-2xl sm:text-[28px] font-semibold tracking-[-0.02em] text-fg">
+                Ready to stream without stalling?
+              </h2>
+              <p className="mt-2 text-muted text-[14px] sm:text-[15px]">
+                Sign up in seconds and start playing TeraBox links directly in your browser.
+              </p>
+            </div>
+            <div className="flex items-center gap-3 shrink-0">
+              <button
+                onClick={() => openAuth('signup')}
+                className="px-4 py-2.5 bg-accent hover:bg-accent-hover text-white font-medium rounded-md text-[14px] transition-colors flex items-center gap-2 cursor-pointer"
+              >
+                <span>Get started</span>
+                <ArrowRight size={15} trigger="parent" />
+              </button>
+            </div>
           </div>
         </div>
       </section>
 
       {/* Footer */}
-      <footer className="bg-zinc-950 border-t border-custom-border/80 py-8 text-xs text-muted select-none">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-left">
-          
-          <div className="flex items-center gap-2">
-            <div className="w-8 h-8 bg-surface border border-custom-border/80 rounded-lg grid place-items-center text-accent">
-              <svg viewBox="0 0 24 24" className="w-3.5 h-3.5 ml-0.5" fill="currentColor" aria-hidden="true">
+      <footer className="border-t border-custom-border py-14 text-[12px] text-muted">
+        <div className="max-w-[1280px] mx-auto px-4 sm:px-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+          <div className="flex items-center gap-2.5">
+            <div className="w-6 h-6 bg-surface-elevated border border-custom-border rounded grid place-items-center text-accent">
+              <svg viewBox="0 0 24 24" className="w-3 h-3 ml-0.5" fill="currentColor" aria-hidden="true">
                 <path d="M8 5.14v13.72L19 12 8 5.14z" />
               </svg>
             </div>
-            <span className="text-xs sm:text-sm font-bold tracking-wider text-fg uppercase">TeraPlay</span>
+            <span className="font-medium text-fg">TeraPlay</span>
           </div>
 
-          <div className="flex flex-col gap-1 text-left sm:text-right max-w-xl">
-            <p className="text-[9px] sm:text-[10px] text-muted opacity-70">
-              © {new Date().getFullYear()} TeraPlay. All rights reserved.
-            </p>
-            <p className="text-[8px] sm:text-[9px] text-muted opacity-40 leading-normal">
-              Disclaimer: TeraPlay is an independent application tool utilizing public streaming endpoints. We are not officially connected with TeraBox.
+          <div className="flex flex-col gap-1 sm:text-right max-w-xl">
+            <p className="text-muted">© {new Date().getFullYear()} TeraPlay. All rights reserved.</p>
+            <p className="text-ink-tertiary leading-normal">
+              Disclaimer: TeraPlay is an independent client utilizing public streaming endpoints and is not affiliated with TeraBox.
             </p>
           </div>
-
         </div>
       </footer>
-
     </div>
   );
 }

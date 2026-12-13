@@ -50,7 +50,7 @@ export default function HistoryView({ history, onClearHistory, onRemoveItem, onP
           {list.map(item => (
             <div 
               key={item.id} 
-              className="glass-card p-3 md:p-4 rounded-xl border border-custom-border flex items-center gap-3.5 group"
+              className="linear-panel p-3.5 flex items-center gap-3.5 group hover:bg-surface-elevated hover:border-hairline-strong transition-colors"
             >
               {/* Thumbnail */}
               <div 
@@ -112,19 +112,19 @@ export default function HistoryView({ history, onClearHistory, onRemoveItem, onP
   };
 
   return (
-    <div className="animate-fade-in max-w-4xl flex-1 flex flex-col">
-      <header className="flex flex-col sm:flex-row justify-between items-start sm:items-end gap-4 mb-6 md:mb-10">
+    <div className="max-w-4xl flex-1 flex flex-col">
+      <header className="flex flex-col sm:flex-row justify-between items-start sm:items-end gap-4 mb-8">
         <div>
-          <h1 className="text-2xl md:text-4xl font-bold tracking-tight text-fg">Watch History</h1>
-          <p className="text-muted text-xs md:text-sm mt-1 md:mt-2">Monitor streaming logs and manage your chronological watch log.</p>
+          <h1 className="text-2xl sm:text-[28px] font-semibold tracking-[-0.02em] text-fg">Watch History</h1>
+          <p className="text-muted text-[13px] mt-1">Monitor streaming logs and manage your chronological watch log.</p>
         </div>
         {history.length > 0 && (
           <button 
             onClick={onClearHistory}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg md:rounded-xl text-muted hover:text-fg hover:bg-surface-elevated text-xs md:text-sm transition-all duration-200 cursor-pointer"
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-surface border border-custom-border text-muted hover:text-fg hover:bg-surface-elevated text-[13px] font-medium transition-colors cursor-pointer"
           >
-            <Trash className="w-[14px] h-[14px] md:w-[16px] md:h-[16px]" trigger="parent" />
-            <span>Clear History</span>
+            <Trash className="w-3.5 h-3.5" trigger="parent" />
+            <span>Clear history</span>
           </button>
         )}
       </header>

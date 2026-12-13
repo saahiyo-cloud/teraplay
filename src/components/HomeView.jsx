@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Link as LinkIcon, ClipboardPaste, Zap, Play, CircleX, User } from 'kubai-icons-react/duotone';
-import { AnimatePresence } from 'framer-motion';
+import { AnimatePresence } from 'motion/react';
 import VideoCard from './VideoCard';
 
 export default function HomeView({ videos, userProfile, onVideoSelect, onFetch, onPreviewImage, onDeleteVideo, onShareVideo, currentUser, settings = { autoFetch: true }, onUpdateSettings }) {
@@ -97,68 +97,70 @@ export default function HomeView({ videos, userProfile, onVideoSelect, onFetch, 
   const recentlyAdded = [...videos].sort((a, b) => new Date(b.addedDate) - new Date(a.addedDate));
 
   return (
-    <div className="animate-fade-in flex-1 flex flex-col">
-      <header className="rounded-2xl md:rounded-3xl p-5 md:p-10 mb-8 md:mb-12 border border-custom-border bg-[radial-gradient(circle_at_100%_0%,var(--color-accent-muted),transparent_40%)] bg-surface shadow-glass relative overflow-hidden flex flex-col justify-center">
-        <div className="flex items-center gap-3 md:gap-4 mb-1 md:mb-2">
-          <div className="w-9 h-9 md:w-13 md:h-13 rounded-full overflow-hidden shrink-0 bg-surface-elevated hover:scale-105 transition-transform duration-200">
+    <div className="flex-1 flex flex-col">
+      <header className="linear-panel p-6 sm:p-8 mb-8 flex flex-col justify-center">
+        <div className="flex items-center gap-3 mb-2">
+          <div className="w-9 h-9 rounded-full overflow-hidden shrink-0 bg-surface-elevated border border-custom-border">
             {(userProfile?.avatar || currentUser?.photoURL) ? (
               <img src={userProfile?.avatar || currentUser?.photoURL} alt="Profile" className="w-full h-full object-cover" />
             ) : (
               <div className="w-full h-full flex items-center justify-center text-muted">
-                <User size={22} trigger="parent" />
+                <User size={18} trigger="parent" />
               </div>
             )}
           </div>
-          <h1 className="text-xl md:text-3xl font-extrabold text-fg tracking-tight">
-            Welcome back, {userProfile?.username || currentUser?.displayName || 'Streamer'}! 👋
-          </h1>
+          <div>
+            <h1 className="text-xl sm:text-[24px] font-semibold text-fg tracking-[-0.02em]">
+              Welcome back, {userProfile?.username || currentUser?.displayName || 'Streamer'}
+            </h1>
+            <p className="text-muted text-[13px]">
+              Paste a TeraBox, Dubox, or Teraboxapp link below to stream immediately.
+            </p>
+          </div>
         </div>
-        <p className="text-muted mb-3 md:mb-4 mt-4 md:mt-5 text-xs md:text-sm font-medium">
-          Paste your TeraBox, Dubox, or Teraboxapp link below to stream instantly.
-        </p>
-        
-        <form onSubmit={handleFetchSubmit} className="w-full">
-          <div className="w-full max-w-2xl bg-surface-elevated/40 border border-custom-border/60 rounded-xl md:rounded-full flex flex-col md:flex-row items-stretch md:items-center p-2 md:p-2 md:pl-5 md:pr-2 gap-2 md:gap-3 shadow-glass transition-all duration-300 focus-within:border-accent/50 focus-within:bg-surface-elevated/70">
-            <div className="flex items-center gap-1.5 md:gap-2 flex-1 min-w-0 bg-surface border border-custom-border md:bg-transparent md:border-none rounded-lg md:rounded-none px-2.5 py-1.5 md:p-0">
-              <LinkIcon size={18} className="text-muted shrink-0" />
-              <input 
-                type="text" 
-                placeholder="Paste your TeraBox link here..." 
+
+        <form onSubmit={handleFetchSubmit} className="w-full mt-5">
+          <div className="w-full max-w-2xl bg-bg border border-custom-border rounded-lg flex flex-col sm:flex-row items-stretch sm:items-center p-1.5 gap-2 transition-[border-color,box-shadow] duration-150 focus-within:border-hairline-strong focus-within:ring-2 focus-within:ring-accent-focus/40">
+            <div className="flex items-center gap-2 flex-1 min-w-0 px-2.5 py-1">
+              <LinkIcon size={16} className="text-muted shrink-0" />
+              <input
+                type="text"
+                placeholder="Paste your TeraBox link here..."
                 value={url}
                 onChange={(e) => setUrl(e.target.value)}
-                className="flex-1 min-w-0 bg-transparent border-none outline-none text-fg py-1.5 px-1 text-sm placeholder:text-muted-foreground/60"
+                className="flex-1 min-w-0 bg-transparent border-none outline-none text-fg py-1 text-[14px] placeholder:text-ink-tertiary"
                 aria-label="TeraBox video link"
               />
               {url && (
                 <button
                   type="button"
                   onClick={() => setUrl('')}
-                  className="p-1.5 text-muted hover:text-fg hover:bg-surface-elevated rounded-full transition-all cursor-pointer shrink-0 mr-1"
+                  className="p-1 text-muted hover:text-fg hover:bg-surface-elevated rounded transition-colors cursor-pointer shrink-0"
                   title="Clear input"
                 >
-                  <CircleX size={15} trigger="parent" />
+                  <CircleX size={14} trigger="parent" />
                 </button>
               )}
-              <button 
+              <button
                 type="button"
-                className="flex items-center justify-center gap-1 px-2.5 py-1 bg-surface border border-custom-border hover:bg-surface-elevated rounded-md md:rounded-lg transition-all text-[11px] md:text-xs font-semibold text-fg cursor-pointer shrink-0 select-none"
+                className="flex items-center justify-center gap-1.5 px-2.5 py-1 bg-surface border border-custom-border hover:bg-surface-elevated rounded-md transition-colors text-[12px] font-medium text-fg cursor-pointer shrink-0 select-none"
                 onClick={handlePaste}
                 style={{
                   background: pasteFeedback ? 'var(--color-accent-muted)' : '',
                   borderColor: pasteFeedback ? 'var(--color-accent)' : ''
                 }}
               >
-                <ClipboardPaste size={14} trigger="parent" />
-                <span>{pasteFeedback ? 'Copied!' : 'Paste'}</span>
+                <ClipboardPaste size={13} trigger="parent" />
+                <span>{pasteFeedback ? 'Copied' : 'Paste'}</span>
               </button>
             </div>
-            
-            <button 
-              type="submit" 
-              className="w-full md:w-auto flex items-center justify-center gap-2 px-5 py-2.5 md:py-2.5 bg-accent text-bg rounded-lg md:rounded-full font-bold text-xs md:text-sm shadow-[0_4px_12px_var(--color-accent-muted)] hover:-translate-y-0.5 hover:shadow-[0_8px_20px_var(--color-accent-muted)] transition-all cursor-pointer shrink-0"
+
+            <button
+              type="submit"
+              className="w-full sm:w-auto flex items-center justify-center gap-1.5 px-3.5 py-2 bg-accent hover:bg-accent-hover text-white rounded-md font-medium text-[13px] transition-colors cursor-pointer shrink-0"
             >
-              <Zap size={16} trigger="parent" />
-              <span>Fetch Video</span>
+              <Zap size={14} trigger="parent" />
+              <span>Fetch video</span>
             </button>
           </div>
 
@@ -206,12 +208,12 @@ export default function HomeView({ videos, userProfile, onVideoSelect, onFetch, 
       </header>
 
       {continueWatching.length > 0 && (
-        <section className="mb-8 md:mb-12">
-          <div className="flex justify-between items-center mb-5 md:mb-6">
-            <h2 className="text-lg md:text-2xl font-bold tracking-tight text-fg">Continue Watching</h2>
+        <section className="mb-8">
+          <div className="flex justify-between items-center mb-4">
+            <h2 className="text-[18px] font-semibold tracking-[-0.015em] text-fg">Continue Watching</h2>
           </div>
 
-          <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 md:gap-8">
+          <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-5">
             <AnimatePresence initial={false}>
               {continueWatching.map(video => (
                 <VideoCard
@@ -229,25 +231,25 @@ export default function HomeView({ videos, userProfile, onVideoSelect, onFetch, 
         </section>
       )}
 
-      <section className="mb-12 flex-1 flex flex-col">
-        <div className="flex justify-between items-center mb-6">
-          <h2 className="text-xl md:text-2xl font-bold tracking-tight text-fg">Recently Added</h2>
+      <section className="mb-10 flex-1 flex flex-col">
+        <div className="flex justify-between items-center mb-4">
+          <h2 className="text-[18px] font-semibold tracking-[-0.015em] text-fg">Recently Added</h2>
         </div>
 
         {recentlyAdded.length === 0 ? (
-          <div className="flex-1 flex flex-col items-center justify-center p-12 border border-dashed border-custom-border rounded-3xl bg-surface/50 text-center gap-4 animate-fade-in select-none">
-            <div className="w-16 h-16 rounded-full bg-accent/10 border border-accent/20 grid place-items-center text-accent">
-              <Play size={24} className="ml-0.5" trigger="parent" />
+          <div className="flex-1 flex flex-col items-center justify-center p-12 border border-dashed border-custom-border rounded-xl bg-surface/40 text-center gap-3 animate-fade-in select-none">
+            <div className="w-11 h-11 rounded-lg bg-surface-elevated border border-custom-border grid place-items-center text-accent">
+              <Play size={18} className="ml-0.5" trigger="parent" />
             </div>
             <div>
-              <h3 className="font-bold text-base text-fg">No Videos Imported Yet</h3>
-              <p className="text-xs text-muted max-w-sm mt-1">
-                Paste a valid TeraBox share link above to fetch, transcode, and stream your media instantly.
+              <h3 className="font-medium text-[15px] text-fg">No videos imported yet</h3>
+              <p className="text-[13px] text-muted max-w-sm mt-1">
+                Paste a valid TeraBox share link above to resolve and stream your media.
               </p>
             </div>
           </div>
         ) : (
-          <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 md:gap-8">
+          <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-5">
             <AnimatePresence initial={false}>
               {recentlyAdded.map(video => (
                 <VideoCard

@@ -65,37 +65,18 @@ export default function NotFoundView() {
       <div className="flex flex-wrap items-center justify-center gap-3">
         <button
           onClick={() => navigate('/')}
-          className="flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold transition-all duration-200 cursor-pointer"
-          style={{
-            background: 'var(--color-accent)',
-            color: 'var(--color-bg)',
-          }}
-          onMouseEnter={(e) => (e.currentTarget.style.opacity = '0.85')}
-          onMouseLeave={(e) => (e.currentTarget.style.opacity = '1')}
+          className="flex items-center gap-2 px-4 py-2 rounded-md text-[13px] font-medium bg-accent hover:bg-accent-hover text-white transition-colors cursor-pointer"
         >
-          <Home size={15} trigger="parent" />
-          Go Home
+          <Home size={14} trigger="parent" />
+          Go home
         </button>
 
         <button
           onClick={() => navigate(-1)}
-          className="flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold transition-all duration-200 cursor-pointer"
-          style={{
-            background: 'oklch(100% 0 0 / 0.05)',
-            border: '1px solid var(--color-custom-border)',
-            color: 'var(--color-fg)',
-          }}
-          onMouseEnter={(e) => {
-            e.currentTarget.style.background = 'oklch(100% 0 0 / 0.08)';
-            e.currentTarget.style.borderColor = 'var(--color-muted)';
-          }}
-          onMouseLeave={(e) => {
-            e.currentTarget.style.background = 'oklch(100% 0 0 / 0.05)';
-            e.currentTarget.style.borderColor = 'var(--color-custom-border)';
-          }}
+          className="flex items-center gap-2 px-4 py-2 rounded-md text-[13px] font-medium bg-surface hover:bg-surface-elevated border border-custom-border text-fg transition-colors cursor-pointer"
         >
-          <ArrowLeft size={15} trigger="parent" />
-          Go Back
+          <ArrowLeft size={14} trigger="parent" />
+          Go back
         </button>
 
         <button

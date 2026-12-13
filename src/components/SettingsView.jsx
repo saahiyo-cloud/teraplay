@@ -77,33 +77,33 @@ export default function SettingsView({ settings = { autoplay: true, rememberProg
   };
 
   return (
-    <div className="animate-fade-in max-w-4xl flex flex-col gap-6">
-      <header className="mb-2 md:mb-4">
-        <h1 className="text-2xl md:text-4xl font-bold tracking-tight text-fg">Settings</h1>
-        <p className="text-muted text-xs md:text-sm mt-1 md:mt-2">Adjust application configurations, playback rules, and color palettes.</p>
+    <div className="max-w-4xl flex flex-col gap-6">
+      <header className="mb-2">
+        <h1 className="text-2xl sm:text-[28px] font-semibold tracking-[-0.02em] text-fg">Settings</h1>
+        <p className="text-muted text-[13px] mt-1">Adjust application configurations, playback rules, and appearance.</p>
       </header>
 
       {/* Cloud Connection Card */}
-      <div className="glass-card p-5 md:p-6 border border-custom-border rounded-2xl">
-        <div className="flex items-center gap-3 mb-4 select-none text-fg font-bold text-base md:text-lg border-b border-custom-border/50 pb-3">
-          <Cloud size={20} className="text-accent" trigger="parent" />
+      <div className="linear-panel p-6">
+        <div className="flex items-center gap-2.5 mb-4 select-none text-fg font-semibold text-[15px] border-b border-custom-border pb-3">
+          <Cloud size={18} className="text-accent" trigger="parent" />
           <h2>Cloud Sync Status</h2>
         </div>
-        <div className="flex items-center gap-3">
-          <div className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></div>
-          <span className="text-sm text-fg font-medium">Synced with TeraPlay Cloud</span>
+        <div className="flex items-center gap-2.5">
+          <div className="w-2 h-2 rounded-full bg-semantic-success"></div>
+          <span className="text-[14px] text-fg font-medium">Synced with TeraPlay Cloud</span>
         </div>
-        <p className="text-xs text-muted mt-2">
-          Logged in as <span className="text-accent font-semibold">{currentUser?.email}</span>. Your playlists, history, and configuration preferences are securely stored in the cloud.
+        <p className="text-[13px] text-muted mt-2">
+          Logged in as <span className="text-fg font-medium">{currentUser?.email}</span>. Your playlists, history, and preferences are synced automatically.
         </p>
       </div>
 
       <form onSubmit={handleSaveSettings} className="flex flex-col gap-6">
         
         {/* Playback Settings Card */}
-        <div className="glass-card p-5 md:p-6 border border-custom-border rounded-2xl">
-          <div className="flex items-center gap-3 mb-6 select-none text-fg font-bold text-base md:text-lg border-b border-custom-border/50 pb-3">
-            <Sliders size={20} className="text-accent" trigger="parent" />
+        <div className="linear-panel p-6">
+          <div className="flex items-center gap-2.5 mb-5 select-none text-fg font-semibold text-[15px] border-b border-custom-border pb-3">
+            <Sliders size={18} className="text-accent" trigger="parent" />
             <h2>Playback Options</h2>
           </div>
 
@@ -209,7 +209,7 @@ export default function SettingsView({ settings = { autoplay: true, rememberProg
                       key={mode}
                       type="button"
                       onClick={() => applyThemeMode(mode)}
-                      className={`flex flex-col items-center gap-2.5 p-3 md:p-4 rounded-xl border text-center transition-all duration-200 cursor-pointer select-none group relative overflow-hidden ${
+                      className={`flex flex-col items-center gap-2.5 p-3 md:p-4 rounded-xl border text-center transition-colors duration-150 cursor-pointer select-none group relative overflow-hidden ${
                         isActive 
                           ? 'border-accent bg-accent-muted text-fg' 
                           : 'border-custom-border hover:border-muted hover:bg-surface-elevated/40 text-muted hover:text-fg'

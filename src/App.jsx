@@ -1,4 +1,6 @@
 import { useState, useEffect, Suspense, lazy } from 'react';
+import { LazyMotion, MotionConfig, domMax, m, AnimatePresence, useReducedMotion } from 'motion/react';
+import { EASE_OUT, DURATION } from './lib/motion';
 import { createHashRouter, RouterProvider, Routes, Route, useNavigate, Link, useLocation } from 'react-router-dom';
 import { Loader, CircleAlert, Play, History, User, Settings, CircleX } from 'kubai-icons-react/duotone';
 import Sidebar from './components/Sidebar';
@@ -36,6 +38,12 @@ const SuspenseFallback = () => (
   </div>
 );
 
+const RouteSuspenseFallback = () => (
+  <div className="flex-1 flex items-center justify-center min-h-[50vh] font-body">
+    <Loader size={28} className="text-accent animate-spin" trigger="parent" />
+  </div>
+);
+
 // Synchronously apply theme and migrate/clear mock data from localStorage
 (() => {
   // Apply theme mode to prevent FOUC (Flash of Unstyled Content)
@@ -45,16 +53,16 @@ const SuspenseFallback = () => (
   if (savedTheme === 'light') {
     root.classList.add('light');
     root.classList.remove('dark');
-    if (meta) meta.setAttribute('content', '#f7f8fa');
+    if (meta) meta.setAttribute('content', '#ffffff');
   } else if (savedTheme === 'dark') {
     root.classList.add('dark');
     root.classList.remove('light');
-    if (meta) meta.setAttribute('content', '#0a0a0f');
+    if (meta) meta.setAttribute('content', '#010102');
   } else if (savedTheme === 'system') {
     const isDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
     root.classList.toggle('dark', isDark);
     root.classList.toggle('light', !isDark);
-    if (meta) meta.setAttribute('content', isDark ? '#0a0a0f' : '#f7f8fa');
+    if (meta) meta.setAttribute('content', isDark ? '#010102' : '#ffffff');
   }
 
   const saved = localStorage.getItem('teraplay_accent');
@@ -89,6 +97,7 @@ function AppShell() {
   const navigate = useNavigate();
   const location = useLocation();
   const { currentUser, authLoading } = useAuth();
+  const reduceMotion = useReducedMotion();
 
   // Redirect logged-in users away from the /auth page to prevent the 404 view
   useEffect(() => {
@@ -383,46 +392,45 @@ function AppShell() {
 
   return (
     <div className="flex min-h-screen bg-bg relative text-fg overflow-x-hidden">
-      {/* Background container wrapper for authenticated routes */}
-      {settings.showBackground !== false && (
-        <div className="absolute top-0 left-0 right-0 h-[750px] pointer-events-none z-0 overflow-hidden opacity-65">
-          <div className="premium-wave-bg"></div>
-          <div className="premium-wave-tint"></div>
-          <div className="premium-wave-fade"></div>
-        </div>
-      )}
-
       <Sidebar 
         isCollapsed={sidebarCollapsed} 
         onToggleCollapse={handleToggleSidebar} 
         settings={settings}
         onUpdateSettings={handleUpdateSettings} trigger="parent" />
 
-      <header className="fixed top-0 left-0 right-0 h-16 bg-glass backdrop-blur-3xl border-b border-custom-border z-[90] flex items-center justify-between px-4 md:hidden select-none">
-        <Link to="/" className="flex items-center gap-2 font-bold text-base text-fg cursor-pointer">
-          <div className="w-7 h-7 bg-accent rounded-lg grid place-items-center text-bg">
+      <header className="fixed top-0 left-0 right-0 h-14 bg-glass border-b border-custom-border z-[90] flex items-center justify-between px-4 md:hidden select-none">
+        <Link to="/" className="flex items-center gap-2.5 font-semibold text-[15px] tracking-tight text-fg cursor-pointer">
+          <div className="w-7 h-7 bg-accent rounded-md grid place-items-center text-white">
             <Play size={12} className="ml-0.5" trigger="parent" />
           </div>
-          <span>TeraBox Player</span>
+          <span>TeraPlay</span>
         </Link>
         <div className="flex items-center gap-1">
-
-          <Link to="/history" className="p-2 text-muted hover:text-accent hover:bg-surface-elevated rounded-xl transition-all" aria-label="Watch history">
-            <History size={20} trigger="parent" />
+          <Link to="/history" className="p-2 text-muted hover:text-fg hover:bg-surface-elevated rounded-md transition-colors" aria-label="Watch history">
+            <History size={18} trigger="parent" />
           </Link>
-          <Link to="/profile" className="p-2 text-muted hover:text-accent hover:bg-surface-elevated rounded-xl transition-all" aria-label="Profile">
-            <User size={20} trigger="parent" />
+          <Link to="/profile" className="p-2 text-muted hover:text-fg hover:bg-surface-elevated rounded-md transition-colors" aria-label="Profile">
+            <User size={18} trigger="parent" />
           </Link>
-          <Link to="/settings" className="p-2 text-muted hover:text-accent hover:bg-surface-elevated rounded-xl transition-all" aria-label="Settings">
-            <Settings size={20} trigger="parent" />
+          <Link to="/settings" className="p-2 text-muted hover:text-fg hover:bg-surface-elevated rounded-md transition-colors" aria-label="Settings">
+            <Settings size={18} trigger="parent" />
           </Link>
         </div>
       </header>
 
-      <main className={`flex-1 min-w-0 ${sidebarCollapsed ? 'md:ml-20' : 'md:ml-64'} transition-all duration-300 p-4 pt-24 md:p-10 min-h-screen pb-28 md:pb-10 box-border flex flex-col`}>
-        <div className="max-w-[1400px] w-full min-w-0 mx-auto flex-1 flex flex-col">
-          <Suspense fallback={<SuspenseFallback />}>
-            <Routes>
+      <main className={`flex-1 min-w-0 ${sidebarCollapsed ? 'md:ml-16' : 'md:ml-60'} transition-[margin-left] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] p-4 pt-20 md:p-8 lg:p-10 min-h-screen pb-24 md:pb-10 box-border flex flex-col`}>
+        <div className="max-w-[1280px] w-full min-w-0 mx-auto flex-1 flex flex-col relative">
+          <Suspense fallback={<RouteSuspenseFallback />}>
+            <AnimatePresence mode="popLayout" initial={false}>
+              <m.div
+                key={location.pathname}
+                initial={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 6, scale: 0.99 }}
+                animate={reduceMotion ? { opacity: 1 } : { opacity: 1, y: 0, scale: 1, transition: { duration: DURATION.swap, ease: EASE_OUT } }}
+                exit={reduceMotion ? { opacity: 0, transition: { duration: DURATION.fast } } : { opacity: 0, y: -4, scale: 0.99, transition: { duration: DURATION.fast, ease: EASE_OUT } }}
+                transition={{ duration: DURATION.swap, ease: EASE_OUT }}
+                className="w-full flex-1 flex flex-col min-w-0"
+              >
+                <Routes location={location}>
               <Route path="/" element={
                 <HomeView
                   videos={videos}
@@ -486,53 +494,64 @@ function AppShell() {
                   onPlayVideo={handlePlayFromHistory} trigger="parent" />
               } />
               <Route path="*" element={<NotFoundView trigger="parent" />} />
-            </Routes>
+                </Routes>
+              </m.div>
+            </AnimatePresence>
           </Suspense>
         </div>
       </main>
 
       {isFetching && (
-        <div className="fixed inset-0 bg-bg/85 backdrop-blur-md z-[9999] flex items-center justify-center animate-fade-in p-4">
-          <div className="glass-card p-8 rounded-2xl border border-custom-border max-w-sm w-full text-center flex flex-col items-center gap-6 shadow-glass animate-in fade-in zoom-in-95 duration-200">
-            <div className="relative flex items-center justify-center w-16 h-16">
-              <Loader size={40} className="text-accent animate-spin" trigger="parent" />
-              <div className="absolute inset-0 w-16 h-16 rounded-full border border-accent/20 animate-pulse"></div>
+        <div className="fixed inset-0 bg-black/75 z-[9999] flex items-center justify-center p-4">
+          <m.div
+            initial={reduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.96 }}
+            animate={reduceMotion ? { opacity: 1 } : { opacity: 1, scale: 1 }}
+            transition={{ duration: DURATION.base, ease: EASE_OUT }}
+            className="linear-panel p-6 max-w-sm w-full text-center flex flex-col items-center gap-4"
+          >
+            <div className="w-10 h-10 rounded-lg bg-surface-elevated border border-custom-border flex items-center justify-center">
+              <Loader size={20} className="text-accent animate-spin" trigger="parent" />
             </div>
             <div>
-              <h3 className="text-lg font-bold text-fg mb-1">Resolving TeraBox URL</h3>
-              <p className="text-xs text-accent font-medium animate-pulse">{fetchStep}</p>
+              <h3 className="text-[16px] font-semibold text-fg mb-1">Resolving TeraBox URL</h3>
+              <p className="text-[12px] font-mono text-accent">{fetchStep}</p>
             </div>
-            <p className="text-xs text-muted leading-relaxed">
-              We are connecting to the high-speed cache resolver to construct your direct media stream.
+            <p className="text-[13px] text-muted leading-relaxed">
+              Connecting to the cache resolver to construct your stream.
             </p>
-          </div>
+          </m.div>
         </div>
       )}
 
       {fetchError && (
-        <div className="fixed inset-0 bg-bg/85 backdrop-blur-md z-[9999] flex items-center justify-center animate-fade-in p-4">
-          <div className="glass-card p-6 rounded-2xl border border-rose-500/20 max-w-md w-full shadow-glass relative flex flex-col items-center text-center gap-5 animate-in fade-in zoom-in-95 duration-200">
+        <div className="fixed inset-0 bg-black/75 z-[9999] flex items-center justify-center p-4">
+          <m.div
+            initial={reduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.96 }}
+            animate={reduceMotion ? { opacity: 1 } : { opacity: 1, scale: 1 }}
+            transition={{ duration: DURATION.base, ease: EASE_OUT }}
+            className="linear-panel p-6 max-w-md w-full relative flex flex-col items-center text-center gap-4"
+          >
             <button
               onClick={() => setFetchError(null)}
-              className="absolute top-4 right-4 text-muted hover:text-fg rounded-full p-1 hover:bg-white/5 transition-all cursor-pointer"
+              className="absolute top-4 right-4 text-muted hover:text-fg rounded-md p-1 hover:bg-surface-elevated transition-colors cursor-pointer"
               aria-label="Dismiss error"
             >
-              <CircleX size={18} trigger="parent" />
+              <CircleX size={16} trigger="parent" />
             </button>
-            <div className="w-12 h-12 rounded-full bg-rose-500/10 border border-rose-500/20 grid place-items-center text-rose-400">
-              <CircleAlert size={24} trigger="parent" />
+            <div className="w-10 h-10 rounded-lg bg-rose-500/10 border border-rose-500/20 grid place-items-center text-rose-400">
+              <CircleAlert size={20} trigger="parent" />
             </div>
             <div>
-              <h3 className="text-base font-bold text-fg mb-2">Resolution Failed</h3>
-              <p className="text-sm text-muted leading-relaxed break-words">{fetchError}</p>
+              <h3 className="text-[16px] font-semibold text-fg mb-1.5">Resolution failed</h3>
+              <p className="text-[13px] text-muted leading-relaxed break-words">{fetchError}</p>
             </div>
             <button
               onClick={() => setFetchError(null)}
-              className="w-full py-2.5 bg-rose-500/10 border border-rose-500/20 hover:bg-rose-500/20 text-rose-400 font-semibold rounded-xl text-xs transition-all cursor-pointer animate-out duration-200"
+              className="w-full py-2 px-3.5 bg-surface-elevated hover:bg-surface-3 border border-custom-border text-fg font-medium rounded-md text-[13px] transition-colors cursor-pointer"
             >
               Dismiss
             </button>
-          </div>
+          </m.div>
         </div>
       )}
 
@@ -592,9 +611,13 @@ const router = createHashRouter([
 export default function App() {
   return (
     <ErrorBoundary>
-      <AuthProvider>
-        <RouterProvider router={router} />
-      </AuthProvider>
+      <MotionConfig reducedMotion="user">
+        <LazyMotion features={domMax}>
+          <AuthProvider>
+            <RouterProvider router={router} />
+          </AuthProvider>
+        </LazyMotion>
+      </MotionConfig>
     </ErrorBoundary>
   );
 }

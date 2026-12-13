@@ -1,57 +1,28 @@
 import React, { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
+import { m } from 'motion/react';
+import { SPRING_LAYOUT } from '../lib/motion';
 import { Home, Layers, Heart, History, User, Settings, LogOut, Compass } from 'kubai-icons-react/duotone';
 import { ChevronLeft, ChevronRight } from 'kubai-icons-react';
 import ConfirmDialog from './ConfirmDialog';
 import { useAuth } from '../contexts/AuthContext';
 
-/* Minimal tooltip that shows to the right of collapsed sidebar items */
 function Tooltip({ label, children, show }) {
   if (!show) return children;
   return (
     <div className="relative group/tip">
       {children}
-      <span
-        className="absolute left-full top-1/2 -translate-y-1/2 ml-3 px-2.5 py-1 rounded-lg text-xs font-medium whitespace-nowrap pointer-events-none opacity-0 scale-95 group-hover/tip:opacity-100 group-hover/tip:scale-100 transition-all duration-150 z-[200]"
-        style={{
-          background: 'var(--color-surface-elevated)',
-          color: 'var(--color-fg)',
-          border: '1px solid var(--color-custom-border)',
-        }}
-      >
-        {/* Left-pointing arrow */}
-        <span
-          className="absolute top-1/2 -translate-y-1/2 -left-[6px]"
-          style={{
-            width: 0,
-            height: 0,
-            borderTop: '5px solid transparent',
-            borderBottom: '5px solid transparent',
-            borderRight: '6px solid var(--color-custom-border)',
-          }}
-        />
-        <span
-          className="absolute top-1/2 -translate-y-1/2 -left-[5px]"
-          style={{
-            width: 0,
-            height: 0,
-            borderTop: '5px solid transparent',
-            borderBottom: '5px solid transparent',
-            borderRight: '6px solid var(--color-surface-elevated)',
-          }}
-        />
+      <span className="absolute left-full top-1/2 -translate-y-1/2 ml-2.5 px-2 py-1 rounded-md text-[12px] font-medium whitespace-nowrap pointer-events-none opacity-0 scale-95 group-hover/tip:opacity-100 group-hover/tip:scale-100 transition-all duration-150 z-[200] bg-surface-elevated text-fg border border-custom-border">
         {label}
       </span>
     </div>
   );
 }
 
-export default function Sidebar({ isCollapsed = false, onToggleCollapse, settings = { themeMode: 'dark' }, onUpdateSettings }) {
+export default function Sidebar({ isCollapsed = false, onToggleCollapse }) {
   const location = useLocation();
   const { logout } = useAuth();
   const [signOutConfirm, setSignOutConfirm] = useState(false);
-
-
 
   const isLibraryActive = (tab = 'all') => {
     if (location.pathname !== '/library') return false;
@@ -64,168 +35,154 @@ export default function Sidebar({ isCollapsed = false, onToggleCollapse, setting
     return location.pathname === '/' || location.pathname.startsWith('/player');
   };
 
+  const navItemClass = (active) =>
+    `relative w-full flex items-center ${isCollapsed ? 'justify-center px-0' : 'gap-2.5 px-2.5'} py-2 rounded-md text-[13px] font-medium transition-colors mb-0.5 ${
+      active ? 'text-fg' : 'text-muted hover:bg-surface hover:text-fg'
+    }`;
+
+  const ActiveNavBg = ({ active }) =>
+    active ? (
+      <m.span
+        layoutId="sidebar-active-pill"
+        transition={SPRING_LAYOUT}
+        className="absolute inset-0 rounded-md bg-surface-elevated border border-custom-border"
+      />
+    ) : null;
+
   return (
     <>
-      {/* Sidebar for Desktop & Tablet */}
-      <aside className={`fixed left-0 top-0 ${isCollapsed ? 'w-20 px-3 py-6' : 'w-64 p-6'} h-screen flex flex-col border-r border-custom-border bg-glass backdrop-blur-3xl z-[100] hidden md:flex transition-all duration-300`}>
-        {/* Toggle Collapse Button */}
+      <aside className={`fixed left-0 top-0 ${isCollapsed ? 'w-16 px-2.5 py-4' : 'w-60 px-3.5 py-4'} h-screen flex flex-col border-r border-custom-border bg-bg z-[100] hidden md:flex transition-all duration-200 select-none`}>
         <button
           type="button"
           onClick={onToggleCollapse}
-          className="absolute top-7 right-0 translate-x-1/2 z-[110] w-10 h-10 rounded-full bg-surface-elevated border border-custom-border text-muted hover:text-fg hover:scale-105 active:scale-95 flex items-center justify-center transition-all cursor-pointer shadow-glass"
-          title={isCollapsed ? "Expand Sidebar" : "Collapse Sidebar"}
+          className="absolute top-5 right-0 translate-x-1/2 z-[110] w-6 h-6 rounded-full bg-surface-elevated border border-custom-border text-muted hover:text-fg hover:border-hairline-strong flex items-center justify-center transition-colors cursor-pointer"
+          title={isCollapsed ? 'Expand Sidebar' : 'Collapse Sidebar'}
         >
-          {isCollapsed ? <ChevronRight size={20} trigger="parent" /> : <ChevronLeft size={20} trigger="parent" />}
+          {isCollapsed ? <ChevronRight size={13} trigger="parent" /> : <ChevronLeft size={13} trigger="parent" />}
         </button>
 
-        <Link 
-          to="/" 
+        <Link
+          to="/"
           data-kubai-trigger
-          className={`flex items-center ${isCollapsed ? 'justify-center mb-8' : 'gap-3 mb-10'} font-bold text-xl text-fg cursor-pointer select-none transition-all duration-300`}
+          className={`flex items-center ${isCollapsed ? 'justify-center mb-6' : 'gap-2.5 px-2 mb-6'} font-semibold text-[15px] tracking-tight text-fg cursor-pointer`}
         >
-          <div className="w-10 h-10 bg-accent rounded-xl grid place-items-center text-bg shrink-0">
-            <svg viewBox="0 0 24 24" className="w-5 h-5 ml-0.5" fill="currentColor" aria-hidden="true">
+          <div className="w-7 h-7 bg-accent rounded-md grid place-items-center text-white shrink-0">
+            <svg viewBox="0 0 24 24" className="w-3.5 h-3.5 ml-0.5" fill="currentColor" aria-hidden="true">
               <path d="M8 5.14v13.72L19 12 8 5.14z" />
             </svg>
           </div>
-          <span className={`transition-all duration-300 origin-left truncate ${isCollapsed ? 'opacity-0 w-0 scale-95 pointer-events-none' : 'opacity-100 w-auto'}`}>
-            TeraBox Player
-          </span>
+          {!isCollapsed && <span className="truncate">TeraPlay</span>}
         </Link>
 
-        <nav className="mb-8">
-          <div className={`text-[11px] uppercase tracking-widest text-muted mb-3 transition-all duration-300 truncate select-none ${isCollapsed ? 'opacity-0 h-0 mb-0 pl-0 overflow-hidden' : 'pl-3'}`}>Explore</div>
+        <nav className="mb-6">
+          {!isCollapsed && (
+            <div className="text-[11px] uppercase tracking-[0.4px] font-medium text-ink-tertiary mb-2 px-2.5">
+              Explore
+            </div>
+          )}
           <Tooltip label="Home" show={isCollapsed}>
-            <Link 
-              to="/" 
-              className={`w-full flex items-center ${isCollapsed ? 'justify-center px-0' : 'gap-3 px-3'} py-2.5 rounded-xl text-muted hover:bg-surface hover:text-fg transition-all duration-200 mb-1 font-medium ${location.pathname === '/' ? 'bg-accent-muted text-accent hover:bg-accent-muted hover:text-accent' : ''}`}
-            >
-              <Home size={20} className="shrink-0" trigger="parent" />
-              <span className={`transition-all duration-300 origin-left truncate ${isCollapsed ? 'opacity-0 w-0 scale-95 pointer-events-none' : 'opacity-100 w-auto'}`}>
-                Home
-              </span>
+            <Link to="/" className={navItemClass(location.pathname === '/')}>
+              <ActiveNavBg active={location.pathname === '/'} />
+              <Home size={16} className={`relative z-10 shrink-0 ${location.pathname === '/' ? 'text-accent' : ''}`} trigger="parent" />
+              {!isCollapsed && <span className="relative z-10 truncate">Home</span>}
             </Link>
           </Tooltip>
           <Tooltip label="Discover" show={isCollapsed}>
-            <Link 
-              to="/discover" 
-              className={`w-full flex items-center ${isCollapsed ? 'justify-center px-0' : 'gap-3 px-3'} py-2.5 rounded-xl text-muted hover:bg-surface hover:text-fg transition-all duration-200 mb-1 font-medium ${location.pathname === '/discover' ? 'bg-accent-muted text-accent hover:bg-accent-muted hover:text-accent' : ''}`}
-            >
-              <Compass size={20} className="shrink-0" trigger="parent" />
-              <span className={`transition-all duration-300 origin-left truncate ${isCollapsed ? 'opacity-0 w-0 scale-95 pointer-events-none' : 'opacity-100 w-auto'}`}>
-                Discover
-              </span>
+            <Link to="/discover" className={navItemClass(location.pathname === '/discover')}>
+              <ActiveNavBg active={location.pathname === '/discover'} />
+              <Compass size={16} className={`relative z-10 shrink-0 ${location.pathname === '/discover' ? 'text-accent' : ''}`} trigger="parent" />
+              {!isCollapsed && <span className="relative z-10 truncate">Discover</span>}
             </Link>
           </Tooltip>
           <Tooltip label="My Library" show={isCollapsed}>
-            <Link 
-              to="/library" 
-              className={`w-full flex items-center ${isCollapsed ? 'justify-center px-0' : 'gap-3 px-3'} py-2.5 rounded-xl text-muted hover:bg-surface hover:text-fg transition-all duration-200 mb-1 font-medium ${isLibraryActive('all') ? 'bg-accent-muted text-accent hover:bg-accent-muted hover:text-accent' : ''}`}
-            >
-              <Layers size={20} className="shrink-0" trigger="parent" />
-              <span className={`transition-all duration-300 origin-left truncate ${isCollapsed ? 'opacity-0 w-0 scale-95 pointer-events-none' : 'opacity-100 w-auto'}`}>
-                My Library
-              </span>
+            <Link to="/library" className={navItemClass(isLibraryActive('all'))}>
+              <ActiveNavBg active={isLibraryActive('all')} />
+              <Layers size={16} className={`relative z-10 shrink-0 ${isLibraryActive('all') ? 'text-accent' : ''}`} trigger="parent" />
+              {!isCollapsed && <span className="relative z-10 truncate">My Library</span>}
             </Link>
           </Tooltip>
         </nav>
 
-        <nav className="mb-8">
-          <div className={`text-[11px] uppercase tracking-widest text-muted mb-3 transition-all duration-300 truncate select-none ${isCollapsed ? 'opacity-0 h-0 mb-0 pl-0 overflow-hidden' : 'pl-3'}`}>Library</div>
+        <nav className="mb-6">
+          {!isCollapsed && (
+            <div className="text-[11px] uppercase tracking-[0.4px] font-medium text-ink-tertiary mb-2 px-2.5">
+              Library
+            </div>
+          )}
           <Tooltip label="Favorites" show={isCollapsed}>
-            <Link 
-              to="/library?tab=favorites" 
-              className={`w-full flex items-center ${isCollapsed ? 'justify-center px-0' : 'gap-3 px-3'} py-2.5 rounded-xl text-muted hover:bg-surface hover:text-fg transition-all duration-200 mb-1 font-medium ${isLibraryActive('favorites') ? 'bg-accent-muted text-accent hover:bg-accent-muted hover:text-accent' : ''}`}
-            >
-              <Heart size={20} className="shrink-0" trigger="parent" />
-              <span className={`transition-all duration-300 origin-left truncate ${isCollapsed ? 'opacity-0 w-0 scale-95 pointer-events-none' : 'opacity-100 w-auto'}`}>
-                Favorites
-              </span>
+            <Link to="/library?tab=favorites" className={navItemClass(isLibraryActive('favorites'))}>
+              <ActiveNavBg active={isLibraryActive('favorites')} />
+              <Heart size={16} className={`relative z-10 shrink-0 ${isLibraryActive('favorites') ? 'text-accent' : ''}`} trigger="parent" />
+              {!isCollapsed && <span className="relative z-10 truncate">Favorites</span>}
             </Link>
           </Tooltip>
           <Tooltip label="History" show={isCollapsed}>
-            <Link 
-              to="/history" 
-              className={`w-full flex items-center ${isCollapsed ? 'justify-center px-0' : 'gap-3 px-3'} py-2.5 rounded-xl text-muted hover:bg-surface hover:text-fg transition-all duration-200 mb-1 font-medium ${location.pathname === '/history' ? 'bg-accent-muted text-accent hover:bg-accent-muted hover:text-accent' : ''}`}
-            >
-              <History size={20} className="shrink-0" trigger="parent" />
-              <span className={`transition-all duration-300 origin-left truncate ${isCollapsed ? 'opacity-0 w-0 scale-95 pointer-events-none' : 'opacity-100 w-auto'}`}>
-                History
-              </span>
+            <Link to="/history" className={navItemClass(location.pathname === '/history')}>
+              <ActiveNavBg active={location.pathname === '/history'} />
+              <History size={16} className={`relative z-10 shrink-0 ${location.pathname === '/history' ? 'text-accent' : ''}`} trigger="parent" />
+              {!isCollapsed && <span className="relative z-10 truncate">History</span>}
             </Link>
           </Tooltip>
         </nav>
 
-        <div className="mt-auto flex flex-col gap-1">
-
+        <div className="mt-auto pt-4 border-t border-custom-border flex flex-col gap-0.5">
           <Tooltip label="Profile" show={isCollapsed}>
-            <Link 
-              to="/profile" 
-              className={`w-full flex items-center ${isCollapsed ? 'justify-center px-0' : 'gap-3 px-3'} py-2.5 rounded-xl text-muted hover:bg-surface hover:text-fg transition-all duration-200 font-medium ${location.pathname === '/profile' ? 'bg-accent-muted text-accent hover:bg-accent-muted hover:text-accent' : ''}`}
-            >
-              <User size={20} className="shrink-0" trigger="parent" />
-              <span className={`transition-all duration-300 origin-left truncate ${isCollapsed ? 'opacity-0 w-0 scale-95 pointer-events-none' : 'opacity-100 w-auto'}`}>
-                Profile
-              </span>
+            <Link to="/profile" className={navItemClass(location.pathname === '/profile')}>
+              <ActiveNavBg active={location.pathname === '/profile'} />
+              <User size={16} className={`relative z-10 shrink-0 ${location.pathname === '/profile' ? 'text-accent' : ''}`} trigger="parent" />
+              {!isCollapsed && <span className="relative z-10 truncate">Profile</span>}
             </Link>
           </Tooltip>
           <Tooltip label="Settings" show={isCollapsed}>
-            <Link 
-              to="/settings" 
-              className={`w-full flex items-center ${isCollapsed ? 'justify-center px-0' : 'gap-3 px-3'} py-2.5 rounded-xl text-muted hover:bg-surface hover:text-fg transition-all duration-200 font-medium ${location.pathname === '/settings' ? 'bg-accent-muted text-accent hover:bg-accent-muted hover:text-accent' : ''}`}
-            >
-              <Settings size={20} className="shrink-0" trigger="parent" />
-              <span className={`transition-all duration-300 origin-left truncate ${isCollapsed ? 'opacity-0 w-0 scale-95 pointer-events-none' : 'opacity-100 w-auto'}`}>
-                Settings
-              </span>
+            <Link to="/settings" className={navItemClass(location.pathname === '/settings')}>
+              <ActiveNavBg active={location.pathname === '/settings'} />
+              <Settings size={16} className={`relative z-10 shrink-0 ${location.pathname === '/settings' ? 'text-accent' : ''}`} trigger="parent" />
+              {!isCollapsed && <span className="relative z-10 truncate">Settings</span>}
             </Link>
           </Tooltip>
           <Tooltip label="Sign Out" show={isCollapsed}>
-            <button 
+            <button
               type="button"
               onClick={() => setSignOutConfirm(true)}
-              className={`w-full flex items-center ${isCollapsed ? 'justify-center px-0' : 'gap-3 px-3'} py-2.5 rounded-xl text-rose-400/80 hover:bg-rose-500/10 hover:text-rose-400 transition-all duration-200 font-medium text-left cursor-pointer mt-1 border-none outline-none`}
+              className={`w-full flex items-center ${isCollapsed ? 'justify-center px-0' : 'gap-2.5 px-2.5'} py-2 rounded-md text-[13px] font-medium text-rose-400/80 hover:bg-rose-500/10 hover:text-rose-400 transition-colors text-left cursor-pointer mt-0.5`}
             >
-              <LogOut size={20} className="shrink-0" trigger="parent" />
-              <span className={`transition-all duration-300 origin-left truncate ${isCollapsed ? 'opacity-0 w-0 scale-95 pointer-events-none' : 'opacity-100 w-auto'}`}>
-                Sign Out
-              </span>
+              <LogOut size={16} className="shrink-0" trigger="parent" />
+              {!isCollapsed && <span className="truncate">Sign out</span>}
             </button>
           </Tooltip>
         </div>
       </aside>
 
-      {/* Bottom Bar for Mobile Viewports */}
-      <div className="fixed bottom-0 left-0 right-0 h-[72px] z-[99] flex justify-around items-center px-2 border-t border-custom-border bg-glass backdrop-blur-3xl md:hidden">
-        <Link 
-          to="/" 
-          className={`flex flex-col items-center justify-center gap-1 px-3 py-1.5 rounded-xl text-muted hover:text-fg transition-all duration-200 ${isHomeActive() ? 'text-accent bg-accent-muted' : ''}`}
+      {/* Mobile Bottom Navigation */}
+      <div className="fixed bottom-0 left-0 right-0 h-16 z-[99] flex justify-around items-center px-2 border-t border-custom-border bg-glass md:hidden">
+        <Link
+          to="/"
+          className={`flex flex-col items-center justify-center gap-1 px-3 py-1.5 rounded-md transition-colors ${isHomeActive() ? 'text-fg bg-surface-elevated' : 'text-muted hover:text-fg'}`}
         >
-          <Home size={22} trigger="parent" />
-          <span className="text-[10px]">Home</span>
+          <Home size={18} className={isHomeActive() ? 'text-accent' : ''} trigger="parent" />
+          <span className="text-[10px] font-medium">Home</span>
         </Link>
-        <Link 
-          to="/discover" 
-          className={`flex flex-col items-center justify-center gap-1 px-3 py-1.5 rounded-xl text-muted hover:text-fg transition-all duration-200 ${location.pathname === '/discover' ? 'text-accent bg-accent-muted' : ''}`}
+        <Link
+          to="/discover"
+          className={`flex flex-col items-center justify-center gap-1 px-3 py-1.5 rounded-md transition-colors ${location.pathname === '/discover' ? 'text-fg bg-surface-elevated' : 'text-muted hover:text-fg'}`}
         >
-          <Compass size={22} trigger="parent" />
-          <span className="text-[10px]">Discover</span>
+          <Compass size={18} className={location.pathname === '/discover' ? 'text-accent' : ''} trigger="parent" />
+          <span className="text-[10px] font-medium">Discover</span>
         </Link>
-        <Link 
-          to="/library" 
-          className={`flex flex-col items-center justify-center gap-1 px-3 py-1.5 rounded-xl text-muted hover:text-fg transition-all duration-200 ${location.pathname === '/library' && !isLibraryActive('favorites') ? 'text-accent bg-accent-muted' : ''}`}
+        <Link
+          to="/library"
+          className={`flex flex-col items-center justify-center gap-1 px-3 py-1.5 rounded-md transition-colors ${location.pathname === '/library' && !isLibraryActive('favorites') ? 'text-fg bg-surface-elevated' : 'text-muted hover:text-fg'}`}
         >
-          <Layers size={22} trigger="parent" />
-          <span className="text-[10px]">Library</span>
+          <Layers size={18} className={location.pathname === '/library' && !isLibraryActive('favorites') ? 'text-accent' : ''} trigger="parent" />
+          <span className="text-[10px] font-medium">Library</span>
         </Link>
-        <Link 
-          to="/library?tab=favorites" 
-          className={`flex flex-col items-center justify-center gap-1 px-3 py-1.5 rounded-xl text-muted hover:text-fg transition-all duration-200 ${isLibraryActive('favorites') ? 'text-accent bg-accent-muted' : ''}`}
+        <Link
+          to="/library?tab=favorites"
+          className={`flex flex-col items-center justify-center gap-1 px-3 py-1.5 rounded-md transition-colors ${isLibraryActive('favorites') ? 'text-fg bg-surface-elevated' : 'text-muted hover:text-fg'}`}
         >
-          <Heart size={22} trigger="parent" />
-          <span className="text-[10px]">Favorites</span>
+          <Heart size={18} className={isLibraryActive('favorites') ? 'text-accent' : ''} trigger="parent" />
+          <span className="text-[10px] font-medium">Favorites</span>
         </Link>
-
       </div>
 
       <ConfirmDialog

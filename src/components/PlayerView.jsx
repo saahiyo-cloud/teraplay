@@ -1,5 +1,7 @@
 import { matchResolvedFile } from '../../server/src/matchResolvedFile.js';
 import React, { useRef, useState, useEffect, useCallback } from 'react';
+import { m, AnimatePresence } from 'motion/react';
+import { EASE_OUT, DURATION } from '../lib/motion';
 import { useNavigate } from 'react-router-dom';
 import Hls from 'hls.js';
 import { Play, Pause, RotateCcw, Volume, VolumeX, Maximize, Minimize, Download, Heart, Share, Copy, SkipForward, CircleHelp, CircleCheck, CircleAlert, CircleX, Trash } from 'kubai-icons-react/duotone';
@@ -1597,17 +1599,17 @@ export default function PlayerView({ video, relatedVideos, onVideoSelect, onBack
 
   return (
     <div 
-      className="w-full grid grid-cols-1 lg:grid-cols-[1fr_400px] lg:overflow-hidden rounded-3xl border border-custom-border bg-surface shadow-glass relative h-auto lg:h-[calc(100vh-120px)]" 
+      className="w-full grid grid-cols-1 lg:grid-cols-[1fr_380px] lg:overflow-hidden linear-screenshot-panel relative h-auto lg:h-[calc(100vh-112px)]" 
       onMouseMove={resetControlsTimer}
     >
       {/* Floating Back Button */}
-      <div className="absolute top-3 left-3 md:top-6 md:left-6 z-50">
+      <div className="absolute top-3 left-3 md:top-5 md:left-5 z-50">
         <button 
           onClick={onBack} 
-          className="w-10 h-10 md:w-12 md:h-12 rounded-full bg-black/50 backdrop-blur-md grid place-items-center text-white border border-white/10 hover:bg-black/80 hover:text-accent hover:-translate-x-1 transition-all cursor-pointer" 
+          className="w-9 h-9 rounded-md bg-black/65 backdrop-blur-md grid place-items-center text-white border border-white/15 hover:bg-black/85 transition-colors cursor-pointer" 
           aria-label="Go back to home"
         >
-          <ChevronLeft size={20} className="md:w-6 md:h-6" trigger="parent" />
+          <ChevronLeft size={18} trigger="parent" />
         </button>
       </div>
 
@@ -1738,25 +1740,25 @@ export default function PlayerView({ video, relatedVideos, onVideoSelect, onBack
 
         {/* Keyboard shortcuts HUD help overlay map */}
         {showShortcuts && (
-          <div className="absolute inset-0 bg-black/80 backdrop-blur-md z-40 flex items-center justify-center p-6 animate-fade-in">
-            <div className="glass p-6 md:p-8 rounded-2xl border border-custom-border max-w-sm w-full shadow-glass flex flex-col gap-5 relative text-fg">
+          <div className="absolute inset-0 bg-black/80 z-40 flex items-center justify-center p-6">
+            <div className="linear-panel p-6 max-w-sm w-full flex flex-col gap-4 relative text-fg">
               <button 
                 onClick={() => setShowShortcuts(false)} 
-                className="absolute top-4 right-4 text-muted hover:text-fg font-bold text-lg cursor-pointer" 
+                className="absolute top-4 right-4 text-muted hover:text-fg text-sm cursor-pointer p-1 rounded-md hover:bg-surface-elevated transition-colors" 
                 aria-label="Close shortcuts map"
               >
                 ✕
               </button>
-              <h3 className="font-bold text-lg border-b border-custom-border/50 pb-3 flex items-center gap-2 text-accent select-none">
+              <h3 className="font-semibold text-[16px] border-b border-custom-border pb-3 flex items-center gap-2 text-fg select-none">
                 Keyboard Shortcuts
               </h3>
-              <div className="flex flex-col gap-3.5 font-medium text-xs md:text-sm">
-                <div className="flex justify-between items-center"><span className="text-muted">Play / Pause</span><kbd className="bg-surface-elevated border border-custom-border px-2 py-0.5 rounded-md text-xs font-mono">Space</kbd></div>
-                <div className="flex justify-between items-center"><span className="text-muted">Skip Forward 10s</span><kbd className="bg-surface-elevated border border-custom-border px-2 py-0.5 rounded-md text-xs font-mono">➡ Arrow</kbd></div>
-                <div className="flex justify-between items-center"><span className="text-muted">Skip Backward 10s</span><kbd className="bg-surface-elevated border border-custom-border px-2 py-0.5 rounded-md text-xs font-mono">⬅ Arrow</kbd></div>
-                <div className="flex justify-between items-center"><span className="text-muted">Toggle Fullscreen</span><kbd className="bg-surface-elevated border border-custom-border px-2 py-0.5 rounded-md text-xs font-mono">F</kbd></div>
-                <div className="flex justify-between items-center"><span className="text-muted">Toggle Mute</span><kbd className="bg-surface-elevated border border-custom-border px-2 py-0.5 rounded-md text-xs font-mono">M</kbd></div>
-                <div className="flex justify-between items-center"><span className="text-muted">Toggle Shortcuts Map</span><kbd className="bg-surface-elevated border border-custom-border px-2 py-0.5 rounded-md text-xs font-mono">?</kbd></div>
+              <div className="flex flex-col gap-3 font-medium text-[13px]">
+                <div className="flex justify-between items-center"><span className="text-muted">Play / Pause</span><kbd className="bg-surface-elevated border border-custom-border px-2 py-0.5 rounded text-[11px] font-mono">Space</kbd></div>
+                <div className="flex justify-between items-center"><span className="text-muted">Skip Forward 10s</span><kbd className="bg-surface-elevated border border-custom-border px-2 py-0.5 rounded text-[11px] font-mono">→</kbd></div>
+                <div className="flex justify-between items-center"><span className="text-muted">Skip Backward 10s</span><kbd className="bg-surface-elevated border border-custom-border px-2 py-0.5 rounded text-[11px] font-mono">←</kbd></div>
+                <div className="flex justify-between items-center"><span className="text-muted">Toggle Fullscreen</span><kbd className="bg-surface-elevated border border-custom-border px-2 py-0.5 rounded text-[11px] font-mono">F</kbd></div>
+                <div className="flex justify-between items-center"><span className="text-muted">Toggle Mute</span><kbd className="bg-surface-elevated border border-custom-border px-2 py-0.5 rounded text-[11px] font-mono">M</kbd></div>
+                <div className="flex justify-between items-center"><span className="text-muted">Toggle Shortcuts Map</span><kbd className="bg-surface-elevated border border-custom-border px-2 py-0.5 rounded text-[11px] font-mono">?</kbd></div>
               </div>
             </div>
           </div>
@@ -1831,23 +1833,29 @@ export default function PlayerView({ video, relatedVideos, onVideoSelect, onBack
                     ? <VolumeX size={18} className="md:w-5 md:h-5" trigger="parent" />
                     : <Volume size={18} className="md:w-5 md:h-5" trigger="parent" />}
                 </button>
-                <div
-                  className="overflow-hidden transition-all duration-200"
-                  style={{ width: showVolumeSlider ? '72px' : '0px', opacity: showVolumeSlider ? 1 : 0 }}
-                >
-                  <input
-                    type="range"
-                    min="0"
-                    max="1"
-                    step="0.05"
-                    value={isMuted ? 0 : volume}
-                    onChange={handleVolumeChange}
-                    className="progress-slider w-full cursor-pointer h-1 rounded-full outline-none appearance-none"
+                <div className="w-[72px] overflow-hidden">
+                  <div
+                    className="origin-left transition-[transform,opacity] duration-160 ease-[cubic-bezier(0.23,1,0.32,1)]"
                     style={{
-                      background: `linear-gradient(to right, var(--color-accent) ${(isMuted ? 0 : volume) * 100}%, oklch(100% 0 0 / 0.2) ${(isMuted ? 0 : volume) * 100}%)`
+                      transform: showVolumeSlider ? 'scaleX(1)' : 'scaleX(0)',
+                      opacity: showVolumeSlider ? 1 : 0,
+                      pointerEvents: showVolumeSlider ? 'auto' : 'none'
                     }}
-                    aria-label="Volume"
-                  />
+                  >
+                    <input
+                      type="range"
+                      min="0"
+                      max="1"
+                      step="0.05"
+                      value={isMuted ? 0 : volume}
+                      onChange={handleVolumeChange}
+                      className="progress-slider w-full cursor-pointer h-1 rounded-full outline-none appearance-none"
+                      style={{
+                        background: `linear-gradient(to right, var(--color-accent) ${(isMuted ? 0 : volume) * 100}%, oklch(100% 0 0 / 0.2) ${(isMuted ? 0 : volume) * 100}%)`
+                      }}
+                      aria-label="Volume"
+                    />
+                  </div>
                 </div>
               </div>
             </div>
@@ -1880,24 +1888,32 @@ export default function PlayerView({ video, relatedVideos, onVideoSelect, onBack
                         ? `Auto${activeResolution ? ` (${activeResolution.split(' ')[0]})` : ''}` 
                         : currentResolution.split(' ')[0]}
                     </button>
-                    {showQualityMenu && (
-                      <div className="absolute bottom-9 right-0 bg-surface-elevated border border-custom-border rounded-xl p-1 shadow-glass z-30 flex flex-col w-36">
-                        {qualities.length > 0 ? (
-                          qualities.map(q => (
-                            <button 
-                              key={`${q.id}-${q.name}`} 
-                              onClick={() => handleQualityChange(q)}
-                              className={`px-3 py-2 text-left rounded-lg text-xs font-semibold hover:bg-white/5 cursor-pointer flex items-center justify-between ${currentResolution === q.name ? 'text-accent' : 'text-fg'}`}
-                            >
-                              <span>{q.name}</span>
-                              {currentResolution === q.name && <CircleCheck size={12} trigger="parent" />}
-                            </button>
-                          ))
-                        ) : (
-                          <div className="px-3 py-2 text-xs text-fg/50">Loading qualities…</div>
-                        )}
-                      </div>
-                    )}
+                    <AnimatePresence>
+                      {showQualityMenu && (
+                        <m.div
+                          initial={{ opacity: 0, scale: 0.96 }}
+                          animate={{ opacity: 1, scale: 1 }}
+                          exit={{ opacity: 0, scale: 0.96 }}
+                          transition={{ duration: DURATION.fast, ease: EASE_OUT }}
+                          className="origin-bottom-right absolute bottom-9 right-0 bg-surface-elevated border border-custom-border rounded-xl p-1 shadow-glass z-30 flex flex-col w-36"
+                        >
+                          {qualities.length > 0 ? (
+                            qualities.map(q => (
+                              <button 
+                                key={`${q.id}-${q.name}`} 
+                                onClick={() => handleQualityChange(q)}
+                                className={`px-3 py-2 text-left rounded-lg text-xs font-semibold hover:bg-white/5 cursor-pointer flex items-center justify-between ${currentResolution === q.name ? 'text-accent' : 'text-fg'}`}
+                              >
+                                <span>{q.name}</span>
+                                {currentResolution === q.name && <CircleCheck size={12} trigger="parent" />}
+                              </button>
+                            ))
+                          ) : (
+                            <div className="px-3 py-2 text-xs text-fg/50">Loading qualities…</div>
+                          )}
+                        </m.div>
+                      )}
+                    </AnimatePresence>
                   </>
                 ) : (
                   <div className="text-white/60 text-[11px] font-mono font-semibold px-2 py-0.5 rounded bg-white/5 select-none cursor-default">
@@ -1949,9 +1965,9 @@ export default function PlayerView({ video, relatedVideos, onVideoSelect, onBack
       </section>
 
       {/* Details Side Panel */}
-      <aside className="p-5 md:p-8 lg:border-l border-t lg:border-t-0 border-custom-border bg-surface lg:overflow-y-auto flex flex-col gap-6 h-auto lg:h-full">
+      <aside className="p-5 sm:p-6 lg:border-l border-t lg:border-t-0 border-custom-border bg-surface lg:overflow-y-auto flex flex-col gap-5 h-auto lg:h-full">
         <div>
-          <h1 className="text-2xl font-bold leading-tight tracking-tight text-fg mb-4 break-words break-all">{video.title}</h1>
+          <h1 className="text-[19px] font-semibold leading-snug tracking-[-0.015em] text-fg mb-3 break-words break-all">{video.title}</h1>
           <div className="flex gap-2 flex-wrap animate-fade-in">
             <span className="text-[11px] font-bold text-muted bg-surface-elevated border border-custom-border rounded-lg px-2.5 py-1 tracking-wider uppercase">
               {activeResolution ? activeResolution.toUpperCase() : '�'}
@@ -1967,108 +1983,116 @@ export default function PlayerView({ video, relatedVideos, onVideoSelect, onBack
           </div>
 
           {/* Interactive Category Selector with Dropdown */}
-          <div className="mt-5 flex flex-col gap-2 relative w-fit">
-            <div className="text-[10px] font-bold text-muted uppercase tracking-wider pl-0.5">Category</div>
+          <div className="mt-4 flex flex-col gap-1.5 relative w-fit">
+            <div className="text-[10px] font-medium text-ink-tertiary uppercase tracking-[0.4px]">Category</div>
             <button 
               onClick={() => setShowCategoryDropdown(!showCategoryDropdown)}
-              className="w-fit flex items-center justify-between gap-6 px-4 py-2 bg-surface-elevated hover:bg-surface-elevated/85 border border-custom-border hover:border-muted rounded-xl text-xs font-semibold text-fg transition-all cursor-pointer text-left shadow-glass"
+              className="w-fit flex items-center justify-between gap-4 px-3 py-1.5 bg-surface-elevated hover:bg-surface-3 border border-custom-border hover:border-hairline-strong rounded-md text-[12px] font-medium text-fg transition-colors cursor-pointer text-left"
             >
               <span className="flex items-center gap-2">
-                <span className="w-1.5 h-1.5 rounded-full bg-accent animate-[pulse_2s_infinite] glow-accent"></span>
+                <span className="w-1.5 h-1.5 rounded-full bg-accent"></span>
                 <span>{video.category || 'General'}</span>
               </span>
-              <span className="text-accent text-[10px] font-bold">Edit</span>
+              <span className="text-accent text-[11px]">Edit</span>
             </button>
-            {showCategoryDropdown && (
-              <div className="absolute top-full left-0 mt-2 bg-surface-elevated border border-custom-border rounded-xl shadow-glass z-[100] p-1 flex flex-col gap-0.5 max-h-48 overflow-y-auto min-w-[150px]">
-                {['General', 'Cinema', 'Lo-Fi', 'Animation', 'Nature', 'Tech', 'Tutorials'].map(cat => (
-                  <button
-                    key={cat}
-                    onClick={() => {
-                      if (onUpdateVideo) {
-                        onUpdateVideo({ ...video, category: cat });
-                      }
-                      setShowCategoryDropdown(false);
-                      showToast(`Category updated to ${cat}`, 'success');
-                    }}
-                    className={`w-full px-3 py-2 text-left rounded-lg text-xs font-semibold transition-all hover:bg-white/5 cursor-pointer flex items-center justify-between ${video.category === cat || (!video.category && cat === 'General') ? 'text-accent bg-accent/5' : 'text-fg'}`}
-                  >
-                    <span>{cat}</span>
-                    {(video.category === cat || (!video.category && cat === 'General')) && <CircleCheck size={12} trigger="parent" />}
-                  </button>
-                ))}
-              </div>
-            )}
+            <AnimatePresence>
+              {showCategoryDropdown && (
+                <m.div
+                  initial={{ opacity: 0, scale: 0.96 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  exit={{ opacity: 0, scale: 0.96 }}
+                  transition={{ duration: 0.15, ease: [0.23, 1, 0.32, 1] }}
+                  className="origin-top-left absolute top-full left-0 mt-1.5 bg-surface-elevated border border-custom-border rounded-lg z-[100] p-1 flex flex-col gap-0.5 max-h-48 overflow-y-auto min-w-[150px]"
+                >
+                  {['General', 'Cinema', 'Lo-Fi', 'Animation', 'Nature', 'Tech', 'Tutorials'].map(cat => (
+                    <button
+                      key={cat}
+                      onClick={() => {
+                        if (onUpdateVideo) {
+                          onUpdateVideo({ ...video, category: cat });
+                        }
+                        setShowCategoryDropdown(false);
+                        showToast(`Category updated to ${cat}`, 'success');
+                      }}
+                      className={`w-full px-2.5 py-1.5 text-left rounded text-[12px] font-medium transition-colors hover:bg-surface-3 cursor-pointer flex items-center justify-between ${video.category === cat || (!video.category && cat === 'General') ? 'text-accent bg-accent-muted' : 'text-fg'}`}
+                    >
+                      <span>{cat}</span>
+                      {(video.category === cat || (!video.category && cat === 'General')) && <CircleCheck size={12} trigger="parent" />}
+                    </button>
+                  ))}
+                </m.div>
+              )}
+            </AnimatePresence>
           </div>
 
         </div>
 
-        <div className="grid grid-cols-2 gap-3 shrink-0">
+        <div className="grid grid-cols-2 gap-2.5 shrink-0">
           <a 
             href={video.downloadUrl || video.videoUrl || ''}
             download={video.title + ".mp4"}
             target="_blank"
             rel="noopener noreferrer"
             onClick={() => showToast('Download started', 'success')}
-            className="flex items-center justify-center gap-2 p-3 rounded-xl bg-accent text-bg font-semibold text-xs shadow-[0_4px_12px_var(--color-accent-muted)] hover:shadow-[0_8px_20px_var(--color-accent-muted)] hover:-translate-y-0.5 transition-all cursor-pointer text-center select-none"
+            className="flex items-center justify-center gap-1.5 py-2 px-3 rounded-md bg-accent hover:bg-accent-hover text-white font-medium text-[12px] transition-colors cursor-pointer text-center select-none"
           >
-            <Download size={16} trigger="parent" />
+            <Download size={14} trigger="parent" />
             <span>Download</span>
           </a>
 
           <button 
-            className={"flex items-center justify-center gap-2 p-3 rounded-xl border border-custom-border bg-surface-elevated font-semibold text-xs text-fg hover:bg-custom-border hover:-translate-y-0.5 transition-all cursor-pointer " + (video.favorite ? "border-accent text-accent" : "")}
+            className={"flex items-center justify-center gap-1.5 py-2 px-3 rounded-md border bg-surface-elevated hover:bg-surface-3 font-medium text-[12px] transition-colors cursor-pointer " + (video.favorite ? "border-accent text-accent" : "border-custom-border text-fg")}
             onClick={() => {
               onToggleFavorite(video.id);
               showToast(video.favorite ? 'Removed from favorites' : 'Added to favorites', 'success');
             }}
           >
-            <Heart size={16} fill={video.favorite ? "currentColor" : "none"} trigger="parent" />
+            <Heart size={14} fill={video.favorite ? "currentColor" : "none"} trigger="parent" />
             <span>{video.favorite ? 'Favorited' : 'Favorite'}</span>
           </button>
           
           <button 
-            className="flex items-center justify-center gap-2 p-3 rounded-xl border border-custom-border bg-surface-elevated font-semibold text-xs text-fg hover:bg-custom-border hover:-translate-y-0.5 transition-all cursor-pointer"
+            className="flex items-center justify-center gap-1.5 py-2 px-3 rounded-md border border-custom-border bg-surface-elevated hover:bg-surface-3 font-medium text-[12px] text-fg transition-colors cursor-pointer"
             onClick={handleShare}
           >
-            <Share size={16} trigger="parent" />
+            <Share size={14} trigger="parent" />
             <span>Share</span>
           </button>
           
           <button 
-            className="flex items-center justify-center gap-2 p-3 rounded-xl border border-custom-border bg-surface-elevated font-semibold text-xs text-fg hover:bg-custom-border hover:-translate-y-0.5 transition-all cursor-pointer"
+            className="flex items-center justify-center gap-1.5 py-2 px-3 rounded-md border border-custom-border bg-surface-elevated hover:bg-surface-3 font-medium text-[12px] text-fg transition-colors cursor-pointer"
             onClick={handleCopyLink}
           >
-            <Copy size={16} trigger="parent" />
+            <Copy size={14} trigger="parent" />
             <span>Copy Link</span>
           </button>
 
           <button 
-            className="col-span-2 flex items-center justify-center gap-2 p-3 rounded-xl border border-rose-500/20 bg-rose-500/5 hover:bg-rose-500/10 font-semibold text-xs text-rose-400 hover:border-rose-500/30 transition-all cursor-pointer"
+            className="col-span-2 flex items-center justify-center gap-1.5 py-2 px-3 rounded-md border border-rose-500/25 bg-rose-500/10 hover:bg-rose-500/15 font-medium text-[12px] text-rose-400 transition-colors cursor-pointer"
             onClick={() => onDeleteVideo && onDeleteVideo(video.id)}
           >
-            <Trash size={16} trigger="parent" />
+            <Trash size={14} trigger="parent" />
             <span>Delete Video</span>
           </button>
         </div>
 
-        <p className="text-sm text-muted leading-relaxed font-normal">
+        <p className="text-[13px] text-muted leading-relaxed font-normal">
           {isHlsActive 
             ? `Imported from TeraBox URL. High-speed HLS stream proxied via TeraBridge. Original Path: ${video.path || '/'}`
             : `Imported from TeraBox URL. Direct stream link. Original Path: ${video.path || '/'}`}
         </p>
 
-        <div className="border-t border-custom-border pt-6">
-          <div className="font-bold text-base text-fg mb-4">Up Next</div>
+        <div className="border-t border-custom-border pt-5">
+          <div className="font-semibold text-[14px] text-fg mb-3">Up Next</div>
           
-          <div className="flex flex-col gap-4">
+          <div className="flex flex-col gap-2.5">
             {relatedVideos.filter(v => v.id !== video.id).map(relVideo => (
               <div 
                 key={relVideo.id} 
-                className="flex gap-4 p-2 rounded-xl hover:bg-surface-elevated cursor-pointer group transition-colors duration-200" 
+                className="flex gap-3 p-2 rounded-lg hover:bg-surface-elevated cursor-pointer group transition-colors" 
                 onClick={() => handleRelatedClick(relVideo)}
               >
-                <div className="w-24 aspect-video bg-surface-elevated border border-custom-border rounded-lg overflow-hidden shrink-0 flex items-center justify-center relative">
+                <div className="w-24 aspect-video bg-surface-elevated border border-custom-border rounded-md overflow-hidden shrink-0 flex items-center justify-center relative">
                   <img 
                     src={relVideo.thumbnail} 
                     alt="" 
@@ -2089,12 +2113,12 @@ export default function PlayerView({ video, relatedVideos, onVideoSelect, onBack
                         e.target.src = fallback;
                       }
                     }}
-                    className="relative z-10 max-w-full max-h-full object-contain group-hover:scale-105 transition-transform duration-300" 
+                    className="relative z-10 max-w-full max-h-full object-contain" 
                   />
                 </div>
                 <div className="flex flex-col justify-center min-w-0">
-                  <h4 className="font-semibold text-xs text-fg leading-snug line-clamp-2 group-hover:text-accent transition-colors duration-100">{relVideo.title}</h4>
-                  <div className="text-[10px] text-muted font-mono mt-1">{relVideo.size} • {relVideo.duration}</div>
+                  <h4 className="font-medium text-[12px] text-fg leading-snug line-clamp-2">{relVideo.title}</h4>
+                  <div className="text-[11px] text-muted font-mono mt-1">{relVideo.size} • {relVideo.duration}</div>
                 </div>
               </div>
             ))}
@@ -2104,15 +2128,21 @@ export default function PlayerView({ video, relatedVideos, onVideoSelect, onBack
 
       {/* Toast notification stack */}
       <div className="fixed bottom-6 right-6 z-[9999] flex flex-col gap-2 pointer-events-none">
-        {toasts.map(toast => (
-          <div
-            key={toast.id}
-            className="flex items-center gap-2.5 px-4 py-3 rounded-xl bg-surface border border-custom-border shadow-glass backdrop-blur-md text-sm font-medium text-fg animate-fade-in pointer-events-auto"
-          >
-            <span className={`w-2 h-2 rounded-full shrink-0 ${toast.type === 'error' ? 'bg-rose-400' : toast.type === 'info' ? 'bg-accent' : 'bg-emerald-400'}`} />
-            {toast.message}
-          </div>
-        ))}
+        <AnimatePresence initial={false}>
+          {toasts.map(toast => (
+            <m.div
+              key={toast.id}
+              initial={{ opacity: 0, y: 12, scale: 0.96 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: -8, scale: 0.96 }}
+              transition={{ duration: DURATION.base, ease: EASE_OUT }}
+              className="linear-panel flex items-center gap-2.5 px-3.5 py-2.5 text-[13px] font-medium text-fg pointer-events-auto"
+            >
+              <span className={`w-2 h-2 rounded-full shrink-0 ${toast.type === 'error' ? 'bg-rose-400' : toast.type === 'info' ? 'bg-accent' : 'bg-semantic-success'}`} />
+              {toast.message}
+            </m.div>
+          ))}
+        </AnimatePresence>
       </div>
     </div>
   );

@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Search, Filter, Layers } from 'kubai-icons-react/duotone';
-import { AnimatePresence } from 'framer-motion';
+import { m, AnimatePresence } from 'motion/react';
+import { SPRING_LAYOUT } from '../lib/motion';
 import VideoCard from './VideoCard';
 
 export default function LibraryView({ videos, onVideoSelect, onPreviewImage, onDeleteVideo, onShareVideo }) {
@@ -85,64 +86,63 @@ export default function LibraryView({ videos, onVideoSelect, onPreviewImage, onD
   const libraryOtherFiles = filtered.filter(v => !isVideoFile(v.title || v.name));
 
   return (
-    <div className="animate-fade-in flex-1 min-w-0 w-full flex flex-col">
-      <header className="mb-6 md:mb-10 flex flex-col gap-4 md:gap-6 min-w-0">
-        <h1 className="text-2xl md:text-4xl font-bold tracking-tight text-fg mb-0.5 flex items-baseline gap-2 select-none">
-          <span>My Library</span>
-          <span className="text-xs md:text-sm font-medium text-muted font-mono">({allCount} {allCount === 1 ? 'file' : 'files'})</span>
-        </h1>
+    <div className="flex-1 min-w-0 w-full flex flex-col">
+      <header className="mb-8 flex flex-col gap-4 min-w-0">
+        <div className="flex items-baseline gap-2.5 select-none">
+          <h1 className="text-2xl sm:text-[28px] font-semibold tracking-[-0.02em] text-fg">My Library</h1>
+          <span className="text-[13px] font-medium text-muted font-mono">({allCount} {allCount === 1 ? 'file' : 'files'})</span>
+        </div>
         
-        <div className="flex flex-col lg:flex-row justify-between items-stretch lg:items-center gap-3 md:gap-4 flex-wrap">
+        <div className="flex flex-col lg:flex-row justify-between items-stretch lg:items-center gap-3 flex-wrap">
           {/* Tabs */}
-          <div className="flex gap-1 bg-surface p-1 rounded-xl md:rounded-2xl border border-custom-border shrink-0 overflow-x-auto scrollbar-none flex-nowrap max-w-full">
-            <button 
-              className={`px-3.5 py-1.5 md:px-4 md:py-2 rounded-lg md:rounded-xl font-semibold text-xs md:text-sm transition-all duration-200 cursor-pointer shrink-0 whitespace-nowrap flex items-center gap-2 ${activeTab === 'all' ? 'bg-accent text-bg shadow-[0_4px_12px_var(--color-accent-muted)]' : 'text-muted hover:text-fg'}`}
-              onClick={() => setActiveTab('all')}
-            >
-              <span>All Videos</span>
-              <span className={`text-[10px] px-1.5 py-0.5 rounded-md font-bold font-mono transition-colors ${activeTab === 'all' ? 'bg-black/10 text-bg' : 'bg-surface-elevated text-muted'}`}>
-                {allCount}
-              </span>
-            </button>
-            <button 
-              className={`px-3.5 py-1.5 md:px-4 md:py-2 rounded-lg md:rounded-xl font-semibold text-xs md:text-sm transition-all duration-200 cursor-pointer shrink-0 whitespace-nowrap flex items-center gap-2 ${activeTab === 'favorites' ? 'bg-accent text-bg shadow-[0_4px_12px_var(--color-accent-muted)]' : 'text-muted hover:text-fg'}`}
-              onClick={() => setActiveTab('favorites')}
-            >
-              <span>Favorites</span>
-              <span className={`text-[10px] px-1.5 py-0.5 rounded-md font-bold font-mono transition-colors ${activeTab === 'favorites' ? 'bg-black/10 text-bg' : 'bg-surface-elevated text-muted'}`}>
-                {favoritesCount}
-              </span>
-            </button>
-            <button 
-              className={`px-3.5 py-1.5 md:px-4 md:py-2 rounded-lg md:rounded-xl font-semibold text-xs md:text-sm transition-all duration-200 cursor-pointer shrink-0 whitespace-nowrap flex items-center gap-2 ${activeTab === 'recent' ? 'bg-accent text-bg shadow-[0_4px_12px_var(--color-accent-muted)]' : 'text-muted hover:text-fg'}`}
-              onClick={() => setActiveTab('recent')}
-            >
-              <span>Recent</span>
-              <span className={`text-[10px] px-1.5 py-0.5 rounded-md font-bold font-mono transition-colors ${activeTab === 'recent' ? 'bg-black/10 text-bg' : 'bg-surface-elevated text-muted'}`}>
-                {recentCount}
-              </span>
-            </button>
+          <div className="flex gap-1 bg-surface p-1 rounded-lg border border-custom-border shrink-0 overflow-x-auto scrollbar-none flex-nowrap max-w-full">
+            {[
+              { id: 'all', label: 'All Videos', count: allCount },
+              { id: 'favorites', label: 'Favorites', count: favoritesCount },
+              { id: 'recent', label: 'Recent', count: recentCount }
+            ].map(tab => {
+              const active = activeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  className={`relative px-3 py-1.5 rounded-md font-medium text-[13px] transition-colors cursor-pointer shrink-0 whitespace-nowrap flex items-center gap-2 ${active ? 'text-fg' : 'text-muted hover:text-fg'}`}
+                  onClick={() => setActiveTab(tab.id)}
+                >
+                  {active && (
+                    <m.span
+                      layoutId="library-tab-pill"
+                      transition={SPRING_LAYOUT}
+                      className="absolute inset-0 rounded-md bg-surface-elevated border border-custom-border"
+                    />
+                  )}
+                  <span className="relative z-10">{tab.label}</span>
+                  <span className="relative z-10 text-[11px] px-1.5 py-0.5 rounded font-mono bg-bg text-muted">
+                    {tab.count}
+                  </span>
+                </button>
+              );
+            })}
           </div>
 
           {/* Search and Sort */}
-          <div className="flex gap-2 md:gap-3 flex-1 lg:max-w-2xl mt-2 md:mt-0">
-            <div className="flex-1 bg-surface border border-custom-border px-3 md:px-4 py-1 md:py-1.5 rounded-xl md:rounded-2xl text-fg text-sm flex items-center gap-2 md:gap-3 focus-within:border-accent transition-colors duration-200">
-              <Search className="text-muted shrink-0 w-[16px] h-[16px] md:w-[18px] md:h-[18px]" trigger="parent" />
+          <div className="flex gap-2.5 flex-1 lg:max-w-xl">
+            <div className="flex-1 bg-surface border border-custom-border px-3 py-1.5 rounded-md text-fg text-[13px] flex items-center gap-2.5 focus-within:border-hairline-strong focus-within:ring-2 focus-within:ring-accent-focus/40 transition-all">
+              <Search className="text-muted shrink-0 w-4 h-4" trigger="parent" />
               <input 
                 type="text" 
                 placeholder="Search your library..." 
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full bg-transparent border-none outline-none text-fg py-1.5 md:py-2 placeholder:text-muted-foreground/60 text-xs md:text-sm"
+                className="w-full bg-transparent border-none outline-none text-fg py-1 placeholder:text-ink-tertiary text-[13px]"
                 aria-label="Search library"
               />
             </div>
             <button 
-              className="flex items-center justify-center gap-1.5 px-3 py-2 md:px-5 md:py-2.5 rounded-xl md:rounded-2xl bg-surface border border-custom-border font-semibold text-xs md:text-sm text-fg hover:bg-surface-elevated hover:border-muted transition-all duration-200 select-none cursor-pointer shrink-0"
+              className="flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-md bg-surface border border-custom-border font-medium text-[13px] text-fg hover:bg-surface-elevated hover:border-hairline-strong transition-colors select-none cursor-pointer shrink-0"
               onClick={cycleSort} 
               aria-label="Sort library"
             >
-              <Filter className="shrink-0 w-[14px] h-[14px] md:w-[18px] md:h-[18px]" trigger="parent" />
+              <Filter className="shrink-0 w-3.5 h-3.5 text-muted" trigger="parent" />
               <span className="hidden sm:inline">{getSortLabel()}</span>
               <span className="inline sm:hidden">{getSortLabel().replace('Sort: ', '')}</span>
             </button>
@@ -150,7 +150,7 @@ export default function LibraryView({ videos, onVideoSelect, onPreviewImage, onD
         </div>
 
         {/* Category Pill Tabs */}
-        <div className="flex gap-1 md:gap-1.5 overflow-x-auto scrollbar-none flex-nowrap py-1 border-t border-custom-border/30 pt-3 md:pt-4">
+        <div className="flex gap-1.5 overflow-x-auto scrollbar-none flex-nowrap pt-3 border-t border-custom-border">
           {categories.map(cat => {
             const isSelected = selectedCategory === cat;
             const count = cat === 'All' ? filteredBeforeCategory.length : filteredBeforeCategory.filter(v => (v.category || 'General') === cat).length;
@@ -158,10 +158,17 @@ export default function LibraryView({ videos, onVideoSelect, onPreviewImage, onD
               <button
                 key={cat}
                 onClick={() => setSelectedCategory(cat)}
-                className={`px-3 py-1.5 md:px-4 md:py-1.5 rounded-lg md:rounded-xl font-semibold text-[11px] md:text-xs transition-all duration-200 cursor-pointer shrink-0 whitespace-nowrap select-none border border-transparent flex items-center gap-1.5 ${isSelected ? 'bg-accent text-bg shadow-[0_4px_12px_var(--color-accent-muted)] font-bold' : 'bg-surface border-custom-border text-muted hover:text-fg hover:bg-surface-elevated'}`}
+                className={`relative px-3 py-1.5 rounded-full font-medium text-[12px] transition-colors cursor-pointer shrink-0 whitespace-nowrap select-none flex items-center gap-1.5 ${isSelected ? 'text-fg' : 'text-muted hover:text-fg'}`}
               >
-                <span>{cat}</span>
-                <span className={`text-[9px] px-1.5 py-0.2 rounded font-bold font-mono transition-colors ${isSelected ? 'bg-black/10 text-bg' : 'bg-surface-elevated text-muted'}`}>
+                {isSelected && (
+                  <m.span
+                    layoutId="library-category-pill"
+                    transition={SPRING_LAYOUT}
+                    className="absolute inset-0 rounded-full bg-surface-elevated border border-hairline-strong"
+                  />
+                )}
+                <span className="relative z-10">{cat}</span>
+                <span className="relative z-10 text-[11px] font-mono text-ink-tertiary">
                   {count}
                 </span>
               </button>
@@ -174,12 +181,12 @@ export default function LibraryView({ videos, onVideoSelect, onPreviewImage, onD
         <div className="flex flex-col gap-10">
           {libraryVideos.length > 0 && (
             <section>
-              <h2 className="text-sm md:text-base font-bold tracking-tight text-fg mb-4 flex items-center gap-2 select-none uppercase">
-                <span className="w-1.5 h-1.5 rounded-full bg-accent animate-pulse"></span>
+              <h2 className="text-[13px] font-medium tracking-[0.4px] text-ink-muted mb-4 flex items-center gap-2 select-none uppercase">
+                <span className="w-1.5 h-1.5 rounded-full bg-accent"></span>
                 <span>Videos</span>
-                <span className="text-xs font-normal text-muted font-mono">({libraryVideos.length})</span>
+                <span className="text-[12px] font-normal text-muted font-mono">({libraryVideos.length})</span>
               </h2>
-              <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-4 md:gap-8">
+              <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-5">
                 <AnimatePresence initial={false}>
                   {libraryVideos.map(video => (
                     <VideoCard
