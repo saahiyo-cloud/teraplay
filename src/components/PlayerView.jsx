@@ -3,8 +3,28 @@ import React, { useRef, useState, useEffect, useCallback } from 'react';
 import { m, AnimatePresence } from 'motion/react';
 import { EASE_OUT, DURATION } from '../lib/motion';
 import { useNavigate } from 'react-router-dom';
-import { Play, Pause, RotateCcw, Volume, VolumeX, Maximize, Minimize, Download, Heart, Share, Copy, SkipForward, CircleHelp, CircleCheck, CircleAlert, Trash } from 'kubai-icons-react/duotone';
-import { ChevronLeft, ChevronDown } from 'kubai-icons-react';
+import {
+  Play,
+  Pause,
+  RotateCcw,
+  RotateCw,
+  Volume1,
+  Volume2,
+  VolumeX,
+  Maximize,
+  Minimize,
+  Download,
+  Heart,
+  Share2,
+  Copy,
+  HelpCircle,
+  Check,
+  AlertCircle,
+  Trash2,
+  ChevronLeft,
+  ChevronDown,
+  X,
+} from 'lucide-react';
 import { api } from '../lib/api';
 import { useAuth } from '../contexts/AuthContext';
 import {
@@ -1624,7 +1644,7 @@ export default function PlayerView({ video, relatedVideos, onVideoSelect, onBack
           className="w-9 h-9 rounded-md bg-black/65 backdrop-blur-md grid place-items-center text-white border border-white/15 hover:bg-black/85 transition-colors cursor-pointer" 
           aria-label="Go back to home"
         >
-          <ChevronLeft size={18} trigger="parent" />
+          <ChevronLeft size={18} />
         </button>
       </div>
 
@@ -1654,7 +1674,7 @@ export default function PlayerView({ video, relatedVideos, onVideoSelect, onBack
         {clickAction && (
           <div className="absolute inset-0 flex items-center justify-center z-10 pointer-events-none select-none">
             <div className="w-20 h-20 rounded-full bg-black/55 backdrop-blur-md border border-white/10 flex items-center justify-center text-white animate-hud-ping">
-              {clickAction === 'play' ? <Play size={32} className="ml-1" trigger="parent" /> : <Pause size={32} trigger="parent" />}
+              {clickAction === 'play' ? <Play size={32} fill="currentColor" className="ml-1" /> : <Pause size={32} fill="currentColor" />}
             </div>
           </div>
         )}
@@ -1668,8 +1688,8 @@ export default function PlayerView({ video, relatedVideos, onVideoSelect, onBack
             <div className="flex flex-col items-center gap-1 animate-hud-ping">
               <div className="w-16 h-16 rounded-full bg-white/10 backdrop-blur-sm border border-white/20 grid place-items-center text-white">
                 {skipFeedback.dir === 'bwd'
-                  ? <RotateCcw size={26} trigger="parent" />
-                  : <SkipForward size={26} trigger="parent" />}
+                  ? <RotateCcw size={26} />
+                  : <RotateCw size={26} />}
               </div>
               <span className="text-white text-xs font-bold bg-black/50 px-2 py-0.5 rounded-full">
                 {skipFeedback.dir === 'bwd' ? '-10s' : '+10s'}
@@ -1755,7 +1775,7 @@ export default function PlayerView({ video, relatedVideos, onVideoSelect, onBack
                     onClick={() => handleRelatedClick(endedSuggestion)}
                     className="linear-btn-primary flex-1 h-8 px-3.5 rounded-full text-[12px] font-medium flex items-center justify-center gap-1.5 cursor-pointer"
                   >
-                    <Play size={13} trigger="parent" />
+                    <Play size={13} fill="currentColor" />
                     <span>Play Next</span>
                   </button>
                   <button
@@ -1768,7 +1788,7 @@ export default function PlayerView({ video, relatedVideos, onVideoSelect, onBack
                     }}
                     className="linear-btn-secondary h-8 px-3 rounded-full text-[12px] font-medium flex items-center justify-center gap-1.5 cursor-pointer !border-white/15 !text-white/90 !bg-white/5 hover:!bg-white/10"
                   >
-                    <RotateCcw size={13} trigger="parent" />
+                    <RotateCcw size={13} />
                     <span>Replay</span>
                   </button>
                 </div>
@@ -1791,7 +1811,7 @@ export default function PlayerView({ video, relatedVideos, onVideoSelect, onBack
         {videoError && (
           <div className="absolute inset-0 bg-black/90 backdrop-blur-sm z-30 flex flex-col items-center justify-center p-6 text-center gap-4 animate-fade-in">
             <div className="w-12 h-12 rounded-full bg-rose-500/10 border border-rose-500/20 grid place-items-center text-rose-400 select-none">
-              <CircleAlert size={24} trigger="parent" />
+              <AlertCircle size={24} />
             </div>
             <div className="select-none">
               <h4 className="font-bold text-fg mb-1 text-sm md:text-base">Stream Loading Failed</h4>
@@ -1835,7 +1855,7 @@ export default function PlayerView({ video, relatedVideos, onVideoSelect, onBack
                 className="absolute top-4 right-4 text-muted hover:text-fg text-sm cursor-pointer p-1 rounded-md hover:bg-surface-elevated transition-colors" 
                 aria-label="Close shortcuts map"
               >
-                ✕
+                <X size={16} />
               </button>
               <h3 className="font-semibold text-[16px] border-b border-custom-border pb-3 flex items-center gap-2 text-fg select-none">
                 Keyboard Shortcuts
@@ -1892,13 +1912,13 @@ export default function PlayerView({ video, relatedVideos, onVideoSelect, onBack
           <div className="flex justify-between items-center w-full px-0.5 sm:px-1 gap-2">
             <div className="flex items-center gap-2.5 sm:gap-5 min-w-0">
               <button onClick={() => skip(-10)} className="text-white hover:text-accent hover:scale-110 active:scale-95 transition-all cursor-pointer shrink-0" aria-label="Rewind 10s">
-                <RotateCcw size={18} className="md:w-5 md:h-5" trigger="parent" />
+                <RotateCcw size={18} className="md:w-5 md:h-5" />
               </button>
               <button onClick={handlePlayPause} className="text-white hover:text-accent hover:scale-110 active:scale-95 transition-all cursor-pointer shrink-0" aria-label={isPlaying ? 'Pause' : 'Play'}>
-                {isPlaying ? <Pause size={21} className="md:w-6 md:h-6" trigger="parent" /> : <Play size={21} className="md:w-6 md:h-6" trigger="parent" />}
+                {isPlaying ? <Pause size={21} fill="currentColor" className="md:w-6 md:h-6" /> : <Play size={21} fill="currentColor" className="md:w-6 md:h-6" />}
               </button>
               <button onClick={() => skip(10)} className="text-white hover:text-accent hover:scale-110 active:scale-95 transition-all cursor-pointer shrink-0" aria-label="Forward 10s">
-                <SkipForward size={18} className="md:w-5 md:h-5" trigger="parent" />
+                <RotateCw size={18} className="md:w-5 md:h-5" />
               </button>
               
               <div className="text-[11px] sm:text-sm font-mono text-white/95 whitespace-nowrap">
@@ -1918,8 +1938,10 @@ export default function PlayerView({ video, relatedVideos, onVideoSelect, onBack
                   aria-label={isMuted || volume === 0 ? 'Unmute' : 'Mute'}
                 >
                   {isMuted || volume === 0
-                    ? <VolumeX size={18} className="md:w-5 md:h-5" trigger="parent" />
-                    : <Volume size={18} className="md:w-5 md:h-5" trigger="parent" />}
+                    ? <VolumeX size={18} className="md:w-5 md:h-5" />
+                    : volume < 0.5
+                      ? <Volume1 size={18} className="md:w-5 md:h-5" />
+                      : <Volume2 size={18} className="md:w-5 md:h-5" />}
                 </button>
                 <div className="w-[72px] overflow-hidden">
                   <div
@@ -1993,7 +2015,7 @@ export default function PlayerView({ video, relatedVideos, onVideoSelect, onBack
                                 className={`px-3 py-2 text-left rounded-lg text-xs font-semibold hover:bg-white/5 cursor-pointer flex items-center justify-between ${currentResolution === q.name ? 'text-accent' : 'text-fg'}`}
                               >
                                 <span>{q.name}</span>
-                                {currentResolution === q.name && <CircleCheck size={12} trigger="parent" />}
+                                {currentResolution === q.name && <Check size={13} />}
                               </button>
                             ))
                           ) : (
@@ -2016,7 +2038,7 @@ export default function PlayerView({ video, relatedVideos, onVideoSelect, onBack
                   <DropdownMenuTrigger render={
                     <button className="text-white hover:text-accent font-mono text-xs font-semibold cursor-pointer flex items-center gap-0.5 outline-none">
                       <span>{playbackRate.toFixed(1)}x</span>
-                      <ChevronDown size={12} className="opacity-70" trigger="parent" />
+                      <ChevronDown size={12} className="opacity-70" />
                     </button>
                   } />
                   <DropdownMenuContent align="end" side="top" className="w-20 bg-surface-elevated border border-custom-border rounded-lg overflow-hidden p-1 flex flex-col z-[110]">
@@ -2027,7 +2049,7 @@ export default function PlayerView({ video, relatedVideos, onVideoSelect, onBack
                         className={`px-2.5 py-1.5 text-left hover:bg-white/10 w-full transition-colors flex items-center justify-between text-xs cursor-pointer rounded-md outline-none ${playbackRate === speed ? 'text-accent font-bold' : 'text-white/80'}`}
                       >
                         <span>{speed.toFixed(1)}x</span>
-                        {playbackRate === speed && <CircleCheck size={12} trigger="parent" />}
+                        {playbackRate === speed && <Check size={13} />}
                       </DropdownMenuItem>
                     ))}
                   </DropdownMenuContent>
@@ -2040,12 +2062,12 @@ export default function PlayerView({ video, relatedVideos, onVideoSelect, onBack
                 className="text-white hover:text-accent hover:scale-110 active:scale-95 transition-all cursor-pointer hidden md:block" 
                 aria-label="Keyboard shortcuts"
               >
-                <CircleHelp size={20} trigger="parent" />
+                <HelpCircle size={20} />
               </button>
 
               {/* Fullscreen toggle */}
               <button onClick={toggleFullscreen} className="text-white hover:text-accent hover:scale-110 active:scale-95 transition-all cursor-pointer shrink-0" aria-label={isFullscreen ? 'Exit fullscreen' : 'Fullscreen'}>
-                {isFullscreen ? <Minimize size={20} trigger="parent" /> : <Maximize size={20} trigger="parent" />}
+                {isFullscreen ? <Minimize size={20} /> : <Maximize size={20} />}
               </button>
             </div>
           </div>
@@ -2073,7 +2095,7 @@ export default function PlayerView({ video, relatedVideos, onVideoSelect, onBack
             onClick={() => showToast('Download started', 'success')}
             className="linear-btn-primary flex-1 min-w-[110px] sm:flex-none h-9 flex items-center justify-center gap-1.5 px-3 rounded-full font-medium text-[12px] cursor-pointer text-center select-none"
           >
-            <Download size={14} trigger="parent" />
+            <Download size={14} />
             <span>Download</span>
           </a>
 
@@ -2086,7 +2108,7 @@ export default function PlayerView({ video, relatedVideos, onVideoSelect, onBack
               showToast(video.favorite ? 'Removed from liked' : 'Added to liked', 'success');
             }}
           >
-            <Heart size={14} fill={video.favorite ? "currentColor" : "none"} trigger="parent" />
+            <Heart size={14} fill={video.favorite ? "currentColor" : "none"} />
             <span className="hidden sm:inline">{video.favorite ? 'Liked' : 'Like'}</span>
           </button>
           
@@ -2096,7 +2118,7 @@ export default function PlayerView({ video, relatedVideos, onVideoSelect, onBack
             className="linear-btn-secondary w-9 sm:w-auto h-9 flex items-center justify-center gap-1.5 px-0 sm:px-3 rounded-full font-medium text-[12px] cursor-pointer"
             onClick={handleShare}
           >
-            <Share size={14} trigger="parent" />
+            <Share2 size={14} />
             <span className="hidden sm:inline">Share</span>
           </button>
           
@@ -2106,7 +2128,7 @@ export default function PlayerView({ video, relatedVideos, onVideoSelect, onBack
             className="linear-btn-secondary w-9 sm:w-auto h-9 flex items-center justify-center gap-1.5 px-0 sm:px-3 rounded-full font-medium text-[12px] cursor-pointer"
             onClick={handleCopyLink}
           >
-            <Copy size={14} trigger="parent" />
+            <Copy size={14} />
             <span className="hidden sm:inline">Copy Link</span>
           </button>
 
@@ -2116,7 +2138,7 @@ export default function PlayerView({ video, relatedVideos, onVideoSelect, onBack
             className="w-9 sm:w-auto sm:col-span-2 h-9 flex items-center justify-center gap-1.5 px-0 sm:px-3 rounded-full border border-rose-500/25 bg-rose-500/10 hover:bg-rose-500/15 font-medium text-[12px] text-rose-400 transition-colors cursor-pointer"
             onClick={() => onDeleteVideo && onDeleteVideo(video.id)}
           >
-            <Trash size={14} trigger="parent" />
+            <Trash2 size={14} />
             <span className="hidden sm:inline">Delete Video</span>
           </button>
         </div>
