@@ -4,6 +4,7 @@
 @import "@fontsource-variable/geist";
 
 @custom-variant dark (&:is(.dark *));
+@custom-variant light (&:is(.light *));
 
 @theme {
   --color-bg: var(--bg);
@@ -128,10 +129,10 @@
 
   .light {
     --bg: #ffffff;
-    --surface: #f5f6f6;
-    --surface-elevated: #f6f7f7;
-    --surface-3: #ebeced;
-    --surface-4: #e3e5e7;
+    --surface: #f7f8f9;
+    --surface-elevated: #eceef0;
+    --surface-3: #e3e5e8;
+    --surface-4: #dadde1;
     --fg: #0f1011;
     --ink-muted: #3d4148;
     --muted: #62666d;
@@ -148,9 +149,9 @@
     --semantic-success: #27a644;
     --glass: rgba(255, 255, 255, 0.86);
 
-    --glass-card-bg: #f5f6f6;
-    --glass-card-hover-bg: #ebeced;
-    --input-bg: #f5f6f6;
+    --glass-card-bg: #f7f8f9;
+    --glass-card-hover-bg: #eceef0;
+    --input-bg: #ffffff;
     --input-focus-bg: #ffffff;
     --input-border: #e2e4e8;
     --shadow-inset: rgba(0, 0, 0, 0.03);
@@ -325,8 +326,21 @@ html.light .kubai-duotone,
 }
 
 .light .linear-btn-secondary {
-  background: var(--surface);
+  background: #ffffff;
+  color: var(--fg);
+  border-color: var(--custom-border);
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+}
+
+.light .linear-btn-secondary:hover {
+  background: var(--surface);
+  border-color: var(--hairline-strong);
+}
+
+/* Soften dark-mode inset well shadow in light mode */
+.light [class*="bg-[#070809]"] {
+  background-color: #ffffff !important;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.05) !important;
 }
 
 /* Linear-style command/URL input bar */

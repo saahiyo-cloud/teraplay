@@ -70,10 +70,10 @@ export default function Sidebar({ isCollapsed = false, onToggleCollapse }) {
             <button
               type="button"
               onClick={onToggleCollapse}
-              className="w-6 h-6 rounded-md text-muted hover:text-fg hover:bg-surface-elevated flex items-center justify-center transition-colors cursor-pointer shrink-0"
+              className="w-8 h-8 rounded-md text-muted hover:text-fg hover:bg-surface-elevated flex items-center justify-center transition-colors cursor-pointer shrink-0"
               title="Collapse Sidebar"
             >
-              <ChevronLeft size={14} trigger="parent" />
+              <ChevronLeft size={22} trigger="parent" />
             </button>
           )}
         </div>
@@ -82,10 +82,10 @@ export default function Sidebar({ isCollapsed = false, onToggleCollapse }) {
           <button
             type="button"
             onClick={onToggleCollapse}
-            className="mx-auto mb-4 w-8 h-7 rounded-md text-muted hover:text-fg hover:bg-surface-elevated flex items-center justify-center transition-colors cursor-pointer"
+            className="mx-auto mb-4 w-9 h-9 rounded-md text-muted hover:text-fg hover:bg-surface-elevated flex items-center justify-center transition-colors cursor-pointer"
             title="Expand Sidebar"
           >
-            <ChevronRight size={14} trigger="parent" />
+            <ChevronRight size={22} trigger="parent" />
           </button>
         )}
 
