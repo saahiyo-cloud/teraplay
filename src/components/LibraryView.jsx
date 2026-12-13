@@ -186,7 +186,7 @@ export default function LibraryView({ videos, onVideoSelect, onPreviewImage, onD
                 <span>Videos</span>
                 <span className="text-[12px] font-normal text-muted font-mono">({libraryVideos.length})</span>
               </h2>
-              <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-5">
+              <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-5">
                 <AnimatePresence initial={false}>
                   {libraryVideos.map(video => (
                     <VideoCard

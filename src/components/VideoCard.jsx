@@ -140,7 +140,7 @@ export default function VideoCard({
             <button
               type="button"
               onClick={handleShareClick}
-              className="absolute top-2.5 left-2.5 z-20 w-8 h-8 rounded-lg bg-black/60 hover:bg-accent hover:text-bg border border-white/10 hover:border-accent active:scale-95 flex items-center justify-center transition-[opacity,background-color,border-color,color,transform] cursor-pointer opacity-100 md:opacity-0 md:group-hover:opacity-100 duration-150 text-white/75 hover:text-white"
+              className="hidden md:flex absolute top-2.5 left-2.5 z-20 w-8 h-8 rounded-lg bg-black/60 hover:bg-accent hover:text-bg border border-white/10 hover:border-accent active:scale-95 items-center justify-center transition-[opacity,background-color,border-color,color,transform] cursor-pointer md:opacity-0 md:group-hover:opacity-100 duration-150 text-white/75 hover:text-white"
               title="Share Video"
             >
               <Share size={14} trigger="parent" />
@@ -150,7 +150,7 @@ export default function VideoCard({
               type="button"
               disabled={inLibrary}
               onClick={handleImportClick}
-              className={`absolute top-2.5 left-12 z-20 w-8 h-8 rounded-lg border flex items-center justify-center transition-[opacity,background-color,border-color,color,transform] opacity-100 md:opacity-0 md:group-hover:opacity-100 duration-150 cursor-pointer ${inLibrary ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400 cursor-default' : 'bg-black/60 hover:bg-accent hover:text-bg border-white/10 hover:border-accent active:scale-95 text-white/75 hover:text-white'}`}
+              className={`hidden md:flex absolute top-2.5 left-12 z-20 w-8 h-8 rounded-lg border items-center justify-center transition-[opacity,background-color,border-color,color,transform] md:opacity-0 md:group-hover:opacity-100 duration-150 cursor-pointer ${inLibrary ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400 cursor-default' : 'bg-black/60 hover:bg-accent hover:text-bg border-white/10 hover:border-accent active:scale-95 text-white/75 hover:text-white'}`}
               title={inLibrary ? "In Library" : "Import to Library"}
             >
               {inLibrary ? <CircleCheck size={14} trigger="parent" /> : <CirclePlus size={14} trigger="parent" />}
@@ -161,7 +161,7 @@ export default function VideoCard({
             <button
               type="button"
               onClick={handleDeleteClick}
-              className="absolute top-2.5 left-2.5 z-20 w-8 h-8 rounded-lg bg-black/60 hover:bg-rose-500 hover:text-white border border-white/10 hover:border-rose-500 active:scale-95 flex items-center justify-center transition-[opacity,background-color,border-color,color,transform] cursor-pointer opacity-100 md:opacity-0 md:group-hover:opacity-100 duration-150 text-white/75 hover:text-white"
+              className="hidden md:flex absolute top-2.5 left-2.5 z-20 w-8 h-8 rounded-lg bg-black/60 hover:bg-rose-500 hover:text-white border border-white/10 hover:border-rose-500 active:scale-95 items-center justify-center transition-[opacity,background-color,border-color,color,transform] cursor-pointer md:opacity-0 md:group-hover:opacity-100 duration-150 text-white/75 hover:text-white"
               title="Delete Video"
             >
               <Trash size={14} trigger="parent" />
@@ -170,7 +170,7 @@ export default function VideoCard({
             <button
               type="button"
               onClick={handleShareClick}
-              className="absolute top-2.5 left-12 z-20 w-8 h-8 rounded-lg bg-black/60 hover:bg-accent hover:text-bg border border-white/10 hover:border-accent active:scale-95 flex items-center justify-center transition-[opacity,background-color,border-color,color,transform] cursor-pointer opacity-100 md:opacity-0 md:group-hover:opacity-100 duration-150 text-white/75 hover:text-white"
+              className="hidden md:flex absolute top-2.5 left-12 z-20 w-8 h-8 rounded-lg bg-black/60 hover:bg-accent hover:text-bg border border-white/10 hover:border-accent active:scale-95 items-center justify-center transition-[opacity,background-color,border-color,color,transform] cursor-pointer md:opacity-0 md:group-hover:opacity-100 duration-150 text-white/75 hover:text-white"
               title="Share Video"
             >
               <Share size={14} trigger="parent" />
@@ -181,18 +181,18 @@ export default function VideoCard({
         <button
           type="button"
           onClick={handlePreviewClick}
-          className="absolute top-2.5 right-2.5 z-20 w-8 h-8 rounded-lg bg-black/60 hover:bg-black/90 text-white/80 hover:text-white border border-white/10 hover:border-white/20 hover:scale-105 active:scale-95 flex items-center justify-center transition-all cursor-pointer opacity-100 md:opacity-0 md:group-hover:opacity-100 duration-200"
+          className="hidden md:flex absolute top-2.5 right-2.5 z-20 w-8 h-8 rounded-lg bg-black/60 hover:bg-black/90 text-white/80 hover:text-white border border-white/10 hover:border-white/20 active:scale-95 items-center justify-center transition-[opacity,background-color,border-color,color,transform] cursor-pointer md:opacity-0 md:group-hover:opacity-100 duration-150"
           title="Enlarge Thumbnail"
         >
           <Maximize size={14} trigger="parent" />
         </button>
 
-        <div className="absolute bottom-3 right-3 bg-black/75 backdrop-blur-sm px-2 py-1 rounded-md text-[10px] font-mono font-bold border border-white/10 text-white z-20">
+        <div className="absolute bottom-2 right-2 sm:bottom-2.5 sm:right-2.5 bg-black/75 backdrop-blur-sm px-1.5 py-0.5 sm:px-2 sm:py-0.5 rounded text-[10px] font-mono font-semibold border border-white/10 text-white z-20">
           {video.duration}
         </div>
         
         {variant === 'discover' && video.resolution && (
-          <div className="absolute bottom-3 left-3 bg-black/75 backdrop-blur-sm px-2 py-1 rounded-md text-[9px] font-mono border border-white/10 text-accent font-semibold z-20">
+          <div className="hidden sm:block absolute bottom-2.5 left-2.5 bg-black/75 backdrop-blur-sm px-2 py-0.5 rounded text-[9px] font-mono border border-white/10 text-accent font-semibold z-20">
             {video.resolution}
           </div>
         )}
@@ -210,13 +210,13 @@ export default function VideoCard({
         )}
       </div>
 
-      <div className="p-4 flex-1 flex flex-col gap-3">
-        <h3 className="font-medium text-[14px] leading-snug line-clamp-2 text-fg">
+      <div className="p-2.5 sm:p-4 flex-1 flex flex-col gap-2 sm:gap-3">
+        <h3 className="font-medium text-[12px] sm:text-[14px] leading-snug line-clamp-1 sm:line-clamp-2 text-fg">
           {video.title}
         </h3>
         
         {variant === 'discover' ? (
-          <div className="flex justify-between items-center flex-wrap gap-y-1.5 text-[9px] md:text-[10px] mt-auto border-t border-custom-border/40 pt-2.5 md:pt-3">
+          <div className="flex justify-between items-center gap-2 text-[10px] sm:text-[11px] mt-auto border-t border-custom-border/40 pt-2 sm:pt-2.5">
             <div className="flex items-center gap-1.5 min-w-0 flex-1">
               {video.uploader && (
                 <>
@@ -224,19 +224,19 @@ export default function VideoCard({
                     src={resolveUserAvatar(video.uploader.avatar, video.uploader.uid || video.uploader.username, 'ink', 64)} 
                     alt="" 
                     onError={(e) => handleAvatarError(e, video.uploader.username)}
-                    className="w-4 h-4 rounded-full object-cover border border-custom-border/50" 
+                    className="w-4 h-4 rounded-full object-cover border border-custom-border/50 shrink-0" 
                   />
-                  <span className="text-muted truncate font-medium max-w-[80px]">{video.uploader.username}</span>
+                  <span className="text-muted truncate font-medium">{video.uploader.username}</span>
                 </>
               )}
-              <span className="px-1.5 py-0.5 rounded bg-accent/10 border border-accent/25 text-[8px] font-bold text-accent uppercase tracking-wider scale-90 origin-left shrink-0">
+              <span className="hidden sm:inline-flex px-1.5 py-0.5 rounded bg-accent/10 border border-accent/25 text-[8px] font-bold text-accent uppercase tracking-wider shrink-0">
                 {video.category || 'General'}
               </span>
             </div>
             
             <div className="flex items-center gap-1 text-muted font-mono font-medium shrink-0">
               {video.views > 0 && (
-                <span>
+                <span className="hidden sm:inline">
                   {video.views >= 1000 ? `${(video.views/1000).toFixed(0)}K` : video.views} views •
                 </span>
               )}
@@ -244,19 +244,19 @@ export default function VideoCard({
             </div>
           </div>
         ) : variant === 'home' ? (
-          <div className="flex justify-between text-xs text-muted mt-auto font-medium">
-            <span className="font-mono">{video.size}</span>
-            <span>{video.timeLeft || video.relativeTime || 'In progress'}</span>
+          <div className="flex justify-between items-center gap-2 text-[10px] sm:text-xs text-muted mt-auto font-medium">
+            <span className="font-mono shrink-0">{video.size}</span>
+            <span className="truncate">{video.timeLeft || video.relativeTime || 'In progress'}</span>
           </div>
         ) : (
-          <div className="flex justify-between items-center flex-wrap gap-y-1 text-xs text-muted mt-auto font-medium">
-            <span className="font-mono">{video.size}</span>
-            <div className="flex items-center gap-1.5 shrink-0">
-              <span className="px-1.5 py-0.5 rounded bg-accent/10 border border-accent/25 text-[8px] font-bold text-accent uppercase tracking-wider">
+          <div className="flex justify-between items-center gap-2 text-[10px] sm:text-xs text-muted mt-auto font-medium">
+            <span className="font-mono shrink-0">{video.size}</span>
+            <div className="flex items-center gap-1.5 min-w-0 shrink-0">
+              <span className="hidden sm:inline-flex px-1.5 py-0.5 rounded bg-accent/10 border border-accent/25 text-[8px] font-bold text-accent uppercase tracking-wider">
                 {video.category || 'General'}
               </span>
-              <span>•</span>
-              <span>{video.relativeTime || 'Library'}</span>
+              <span className="hidden sm:inline">•</span>
+              <span className="truncate">{video.relativeTime || 'Library'}</span>
             </div>
           </div>
         )}
