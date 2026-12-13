@@ -3,7 +3,6 @@ import React, { useRef, useState, useEffect, useCallback } from 'react';
 import { m, AnimatePresence } from 'motion/react';
 import { EASE_OUT, DURATION } from '../lib/motion';
 import { useNavigate } from 'react-router-dom';
-import Hls from 'hls.js';
 import { Play, Pause, RotateCcw, Volume, VolumeX, Maximize, Minimize, Download, Heart, Share, Copy, SkipForward, CircleHelp, CircleCheck, CircleAlert, Trash } from 'kubai-icons-react/duotone';
 import { ChevronLeft, ChevronDown } from 'kubai-icons-react';
 import { api } from '../lib/api';
@@ -168,43 +167,48 @@ function rewriteApiUrl(rawUrl, apiBase) {
   }
 }
 
-class CustomLoader extends Hls.DefaultConfig.loader {
-  constructor(config) {
-    super(config);
-    this.apiBase = config.apiBase || '';
-    this.onTranscoding = typeof config.onTranscoding === 'function' ? config.onTranscoding : null;
-  }
-
-  load(context, config, callbacks) {
-    if (context.url) {
-      context.url = rewriteApiUrl(context.url, this.apiBase);
+let CachedCustomLoader = null;
+function getCustomLoader(Hls) {
+  if (CachedCustomLoader) return CachedCustomLoader;
+  CachedCustomLoader = class CustomLoader extends Hls.DefaultConfig.loader {
+    constructor(config) {
+      super(config);
+      this.apiBase = config.apiBase || '';
+      this.onTranscoding = typeof config.onTranscoding === 'function' ? config.onTranscoding : null;
     }
-    const onSuccess = callbacks.onSuccess;
-    const onError = callbacks.onError;
-    callbacks.onSuccess = (response, stats, ctx, networkDetails) => {
-      // Manifest 202 JSON ({status:"transcoding"}) arrives as text — surface it.
-      try {
-        const raw = response?.data;
-        if (typeof raw === 'string' && raw.includes('"transcoding"') && !raw.includes('#EXTM3U')) {
-          const parsed = JSON.parse(raw);
-          if (parsed?.status === 'transcoding' && this.onTranscoding) {
-            this.onTranscoding(parsed);
-            return;
-          }
-        }
-      } catch { /* not JSON — normal m3u8 */ }
-      onSuccess(response, stats, ctx, networkDetails);
-    };
-    callbacks.onError = (error, ctx, networkDetails) => {
-      const status = error?.response?.code || networkDetails?.status || 0;
-      if (status === 202 && this.onTranscoding) {
-        this.onTranscoding({ status: 'transcoding' });
-        return;
+
+    load(context, config, callbacks) {
+      if (context.url) {
+        context.url = rewriteApiUrl(context.url, this.apiBase);
       }
-      onError(error, ctx, networkDetails);
-    };
-    super.load(context, config, callbacks);
-  }
+      const onSuccess = callbacks.onSuccess;
+      const onError = callbacks.onError;
+      callbacks.onSuccess = (response, stats, ctx, networkDetails) => {
+        // Manifest 202 JSON ({status:"transcoding"}) arrives as text — surface it.
+        try {
+          const raw = response?.data;
+          if (typeof raw === 'string' && raw.includes('"transcoding"') && !raw.includes('#EXTM3U')) {
+            const parsed = JSON.parse(raw);
+            if (parsed?.status === 'transcoding' && this.onTranscoding) {
+              this.onTranscoding(parsed);
+              return;
+            }
+          }
+        } catch { /* not JSON — normal m3u8 */ }
+        onSuccess(response, stats, ctx, networkDetails);
+      };
+      callbacks.onError = (error, ctx, networkDetails) => {
+        const status = error?.response?.code || networkDetails?.status || 0;
+        if (status === 202 && this.onTranscoding) {
+          this.onTranscoding({ status: 'transcoding' });
+          return;
+        }
+        onError(error, ctx, networkDetails);
+      };
+      super.load(context, config, callbacks);
+    }
+  };
+  return CachedCustomLoader;
 }
 
 const HLS_DEBUG = false;
@@ -746,66 +750,72 @@ export default function PlayerView({ video, relatedVideos, onVideoSelect, onBack
     } else if (directFirst) {
       playDirect('direct MP4 first', { sniff: false });
     } else if (activeVideoUrl) {
-      if (Hls.isSupported()) {
-        const apiBaseNow = apiBaseRef.current;
-        // Prefer starting near a saved resume point so ABR fills the right window.
-        const resumeHint = pendingSeekRef.current > 5 ? Math.max(0, pendingSeekRef.current - 2) : 0;
-        const scheduleTranscodePoll = () => {
-          if (disposed || fallbackStarted) return;
-          setIsTranscoding(true);
-          setIsInitialLoading(true);
-          if (transcodePollTimer) clearTimeout(transcodePollTimer);
-          const delay = Math.min(8000, 1500 + transcodeAttempts * 1000);
-          transcodeAttempts += 1;
-          if (transcodeAttempts > 24) {
-            setIsTranscoding(false);
-            if (activeDownloadUrl) playDirect('transcoding timed out');
-            else setVideoError('Stream is still preparing. Try again shortly.');
-            return;
-          }
-          transcodePollTimer = setTimeout(() => {
-            if (disposed || !hls) return;
-            try {
-              hls.loadSource(rewriteApiUrl(activeVideoUrl, apiBaseRef.current));
-            } catch (e) {
-              console.warn('[PlayerView] Transcode remanifest failed:', e);
-            }
-          }, delay);
-        };
+      (async () => {
+        try {
+          const { default: Hls } = await import('hls.js');
+          if (disposed) return;
 
-        hls = new Hls({
-          maxMaxBufferLength: 90,
-          maxBufferLength: 30,
-          maxBufferSize: 60 * 1000 * 1000,
-          maxBufferHole: 0.5,
-          // Server now rewrites EXT-X-MAP — worker mode is safe again.
-          enableWorker: true,
-          lowLatencyMode: false,
-          startLevel: 0,
-          startPosition: resumeHint > 0 ? resumeHint : -1,
-          abrEwmaDefaultEstimate: 800000,
-          abrBandWidthUpFactor: 0.55,
-          abrBandWidthFactor: 0.9,
-          testBandwidth: false,
-          manifestLoadingTimeOut: 8000,
-          manifestLoadingMaxRetry: 4,
-          manifestLoadingRetryDelay: 500,
-          levelLoadingTimeOut: 10000,
-          levelLoadingMaxRetry: 4,
-          levelLoadingRetryDelay: 500,
-          // Cold proxy+remux can exceed 3.5s; abort/retry storms cause buffer holes.
-          fragLoadingTimeOut: 15000,
-          fragLoadingMaxRetry: 6,
-          fragLoadingRetryDelay: 750,
-          loader: CustomLoader,
-          fLoader: CustomLoader,
-          pLoader: CustomLoader,
-          apiBase: apiBaseNow,
-          onTranscoding: () => scheduleTranscodePoll(),
-        });
-        hls.loadSource(rewriteApiUrl(activeVideoUrl, apiBaseNow));
-        hls.attachMedia(videoElement);
-        hlsRef.current = hls;
+          if (Hls.isSupported()) {
+            const apiBaseNow = apiBaseRef.current;
+            const CustomLoader = getCustomLoader(Hls);
+            // Prefer starting near a saved resume point so ABR fills the right window.
+            const resumeHint = pendingSeekRef.current > 5 ? Math.max(0, pendingSeekRef.current - 2) : 0;
+            const scheduleTranscodePoll = () => {
+              if (disposed || fallbackStarted) return;
+              setIsTranscoding(true);
+              setIsInitialLoading(true);
+              if (transcodePollTimer) clearTimeout(transcodePollTimer);
+              const delay = Math.min(8000, 1500 + transcodeAttempts * 1000);
+              transcodeAttempts += 1;
+              if (transcodeAttempts > 24) {
+                setIsTranscoding(false);
+                if (activeDownloadUrl) playDirect('transcoding timed out');
+                else setVideoError('Stream is still preparing. Try again shortly.');
+                return;
+              }
+              transcodePollTimer = setTimeout(() => {
+                if (disposed || !hls) return;
+                try {
+                  hls.loadSource(rewriteApiUrl(activeVideoUrl, apiBaseRef.current));
+                } catch (e) {
+                  console.warn('[PlayerView] Transcode remanifest failed:', e);
+                }
+              }, delay);
+            };
+
+            hls = new Hls({
+              maxMaxBufferLength: 90,
+              maxBufferLength: 30,
+              maxBufferSize: 60 * 1000 * 1000,
+              maxBufferHole: 0.5,
+              // Server now rewrites EXT-X-MAP — worker mode is safe again.
+              enableWorker: true,
+              lowLatencyMode: false,
+              startLevel: 0,
+              startPosition: resumeHint > 0 ? resumeHint : -1,
+              abrEwmaDefaultEstimate: 800000,
+              abrBandWidthUpFactor: 0.55,
+              abrBandWidthFactor: 0.9,
+              testBandwidth: false,
+              manifestLoadingTimeOut: 8000,
+              manifestLoadingMaxRetry: 4,
+              manifestLoadingRetryDelay: 500,
+              levelLoadingTimeOut: 10000,
+              levelLoadingMaxRetry: 4,
+              levelLoadingRetryDelay: 500,
+              // Cold proxy+remux can exceed 3.5s; abort/retry storms cause buffer holes.
+              fragLoadingTimeOut: 15000,
+              fragLoadingMaxRetry: 6,
+              fragLoadingRetryDelay: 750,
+              loader: CustomLoader,
+              fLoader: CustomLoader,
+              pLoader: CustomLoader,
+              apiBase: apiBaseNow,
+              onTranscoding: () => scheduleTranscodePoll(),
+            });
+            hls.loadSource(rewriteApiUrl(activeVideoUrl, apiBaseNow));
+            hls.attachMedia(videoElement);
+            hlsRef.current = hls;
 
 
         hls.on(Hls.Events.MANIFEST_PARSED, () => {
@@ -917,9 +927,14 @@ export default function PlayerView({ video, relatedVideos, onVideoSelect, onBack
         videoElement.src = rewriteApiUrl(activeVideoUrl, apiBaseRef.current);
         videoElement.load();
         playSafe(videoElement);
-      } else {
-        playDirect('HLS unavailable in this browser');
-      }
+          } else {
+            playDirect('HLS unavailable in this browser');
+          }
+        } catch (err) {
+          console.error('[PlayerView] Failed to load hls.js:', err);
+          if (!disposed) playDirect('hls.js load failed');
+        }
+      })();
     } else if (activeDownloadUrl) {
       queueMicrotask(() => { if (!disposed) playDirect('no HLS url'); });
     } else {

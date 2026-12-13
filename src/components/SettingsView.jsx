@@ -34,7 +34,6 @@ export default function SettingsView({
   currentUser
 }) {
   const [selectedColor, setSelectedColor] = useState(settings.accentColor);
-  const [autoplay, setAutoplay] = useState(settings.autoplay);
   const [rememberProgress, setRememberProgress] = useState(settings.rememberProgress);
   const [resolution, setResolution] = useState(settings.resolution);
   const [themeMode, setThemeMode] = useState(settings.themeMode || 'dark');
@@ -46,7 +45,6 @@ export default function SettingsView({
 
   useEffect(() => {
     setSelectedColor(settings.accentColor);
-    setAutoplay(settings.autoplay);
     setRememberProgress(settings.rememberProgress);
     setResolution(settings.resolution);
     setThemeMode(settings.themeMode || 'dark');
@@ -77,7 +75,6 @@ export default function SettingsView({
     if (onUpdateSettings) {
       try {
         await onUpdateSettings({
-          autoplay,
           rememberProgress,
           resolution,
           themeMode,
@@ -131,18 +128,6 @@ export default function SettingsView({
         <section className="flex flex-col gap-2.5">
           <h2 className="text-[12px] font-medium text-ink-muted tracking-[0.01em] px-0.5 select-none">Playback</h2>
           <div className="linear-list divide-y divide-custom-border">
-            <div className="px-4 py-3.5 flex items-center justify-between gap-4">
-              <div>
-                <label className="text-[13px] font-medium text-fg block select-none">Auto-play next video</label>
-                <span className="text-[12px] text-muted">Automatically start the next item in your queue.</span>
-              </div>
-              <LinearSwitch
-                checked={autoplay}
-                onChange={() => setAutoplay(!autoplay)}
-                ariaLabel="Toggle auto-play next video"
-              />
-            </div>
-
             <div className="px-4 py-3.5 flex items-center justify-between gap-4">
               <div>
                 <label className="text-[13px] font-medium text-fg block select-none">Remember watch progress</label>

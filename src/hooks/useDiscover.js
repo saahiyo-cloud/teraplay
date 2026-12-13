@@ -5,7 +5,6 @@ import { calculateTopCreators } from '../utils/calculateTopCreators';
 export function useDiscover(currentUser) {
   const [discoverVideos, setDiscoverVideos] = useState([]);
   const discoverVideosRef = useRef([]);
-  const [dbCategories, setDbCategories] = useState([]);
   const [topCreators, setTopCreators] = useState([]);
 
   useEffect(() => {
@@ -14,7 +13,6 @@ export function useDiscover(currentUser) {
 
   useEffect(() => {
     if (!currentUser) {
-      setDbCategories([]);
       setDiscoverVideos([]);
       setTopCreators([]);
       return;
@@ -23,9 +21,8 @@ export function useDiscover(currentUser) {
     let cancelled = false;
     (async () => {
       try {
-        const [cats, videos] = await Promise.all([api.getCategories(), api.getDiscover()]);
+        const videos = await api.getDiscover();
         if (cancelled) return;
-        setDbCategories(Array.isArray(cats) ? cats : []);
         const uniqueVids = (videos || []).filter((vid) => vid && vid.id);
         setDiscoverVideos(uniqueVids);
         setTopCreators(calculateTopCreators(uniqueVids));
@@ -43,5 +40,5 @@ export function useDiscover(currentUser) {
     };
   }, [currentUser]);
 
-  return { discoverVideos, discoverVideosRef, dbCategories, topCreators };
+  return { discoverVideos, discoverVideosRef, topCreators };
 }

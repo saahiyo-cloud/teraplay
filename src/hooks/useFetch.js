@@ -2,7 +2,6 @@ import { useState, useRef, useCallback } from 'react';
 import { api } from '../lib/api';
 import { formatDuration } from '../utils/formatDuration';
 import { detectResolution } from '../utils/detectResolution';
-import { categorizeVideo } from '../utils/categorizeVideo';
 import { fetchWithRetry } from '../lib/fetchWithRetry';
 
 export function useFetch(currentUser, navigate, { videosRef, historyRef, userProfile, setVideosInDb, setHistoryInDb, shareToDiscover }) {
@@ -96,7 +95,6 @@ export function useFetch(currentUser, navigate, { videosRef, historyRef, userPro
         const streamUrl = file.stream_url || null;
 
         const detectedRes = detectResolution(file.filename, file.streams);
-        const autoCategory = categorizeVideo(file.filename);
 
         return {
           id: fileId,
@@ -117,7 +115,6 @@ export function useFetch(currentUser, navigate, { videosRef, historyRef, userPro
           streamReady: true,
           originalUrl: url,
           fileIndex: idx,
-          category: autoCategory,
           views: 0,
           plays: 0
         };

@@ -141,7 +141,7 @@ function AppShell() {
   
 
 
-  const { discoverVideos, discoverVideosRef, dbCategories, topCreators } = useDiscover(currentUser);
+  const { discoverVideos, discoverVideosRef, topCreators } = useDiscover(currentUser);
   const { history, historyRef, setHistoryInDb, handleRemoveHistoryItem, clearAllHistory } = useHistory(currentUser);
   const {
     videos, videosRef, deletingVideoIdRef, setVideosInDb,
@@ -469,7 +469,6 @@ function AppShell() {
                   onShareVideo={setShareVideo}
                   onImportVideo={handleImportVideo}
                   currentUser={currentUser}
-                  dbCategories={dbCategories}
                   topCreators={topCreators} trigger="parent" />
               } />
               <Route path="/files" element={
