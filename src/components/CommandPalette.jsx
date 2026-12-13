@@ -32,7 +32,7 @@ const NAV_ITEMS = [
   { id: 'nav-home', label: 'Home', path: '/', icon: Home, keywords: 'home dashboard paste url' },
   { id: 'nav-discover', label: 'Discover', path: '/discover', icon: Compass, keywords: 'discover explore public' },
   { id: 'nav-library', label: 'My Library', path: '/library', icon: Layers, keywords: 'library videos collection' },
-  { id: 'nav-favorites', label: 'Favorites', path: '/library?tab=favorites', icon: Heart, keywords: 'favorites liked saved' },
+  { id: 'nav-favorites', label: 'Liked', path: '/library?tab=favorites', icon: Heart, keywords: 'favorites liked saved' },
   { id: 'nav-history', label: 'History', path: '/history', icon: History, keywords: 'history recent watched' },
   { id: 'nav-profile', label: 'Profile', path: '/profile', icon: User, keywords: 'profile account stats' },
   { id: 'nav-settings', label: 'Settings', path: '/settings', icon: Settings, keywords: 'settings preferences theme' },

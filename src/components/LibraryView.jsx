@@ -95,7 +95,7 @@ export default function LibraryView({ videos, onVideoSelect, onPreviewImage, onD
           <div className="flex gap-1 bg-surface p-1 rounded-full border border-custom-border shrink-0 overflow-x-auto scrollbar-none flex-nowrap max-w-full">
             {[
               { id: 'all', label: 'All Videos', count: allCount },
-              { id: 'favorites', label: 'Favorites', count: favoritesCount },
+              { id: 'favorites', label: 'Liked', count: favoritesCount },
               { id: 'recent', label: 'Recent', count: recentCount }
             ].map(tab => {
               const active = activeTab === tab.id;
@@ -217,7 +217,7 @@ export default function LibraryView({ videos, onVideoSelect, onPreviewImage, onD
             {searchQuery 
               ? 'No matching files match your search query. Try another keyword.' 
               : activeTab === 'favorites' 
-                ? 'Mark videos as favorites to see them here!' 
+                ? 'Like videos to see them here!' 
                 : 'No playback history recorded yet.'
             }
           </p>

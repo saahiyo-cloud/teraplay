@@ -224,7 +224,7 @@ export default function ProfileView({ videos = [], history = [], currentUser, us
               <Heart className="text-accent shrink-0 w-4 h-4" trigger="parent" />
               <div>
                 <div className="text-xl sm:text-2xl font-mono font-semibold text-fg leading-tight">{favoriteVideosCount}</div>
-                <div className="text-[10px] text-muted font-medium mt-0.5 uppercase tracking-[0.4px]">Favorites</div>
+                <div className="text-[10px] text-muted font-medium mt-0.5 uppercase tracking-[0.4px]">Liked</div>
               </div>
             </div>
           </div>

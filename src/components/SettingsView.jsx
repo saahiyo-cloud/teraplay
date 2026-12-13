@@ -269,7 +269,7 @@ export default function SettingsView({
             <div className="px-4 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
                 <h3 className="text-[13px] font-medium text-fg select-none">Reset cloud database</h3>
-                <p className="text-[12px] text-muted">Clear all watch progress, favorites, and imported library items.</p>
+                <p className="text-[12px] text-muted">Clear all watch progress, liked videos, and imported library items.</p>
               </div>
               <button
                 type="button"

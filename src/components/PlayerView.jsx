@@ -2063,16 +2063,16 @@ export default function PlayerView({ video, relatedVideos, onVideoSelect, onBack
           </a>
 
           <button 
-            aria-label={video.favorite ? 'Favorited' : 'Favorite'}
-            title={video.favorite ? 'Favorited' : 'Favorite'}
+            aria-label={video.favorite ? 'Liked' : 'Like'}
+            title={video.favorite ? 'Liked' : 'Like'}
             className={"linear-btn-secondary w-9 sm:w-auto h-9 flex items-center justify-center gap-1.5 px-0 sm:px-3 rounded-full font-medium text-[12px] cursor-pointer " + (video.favorite ? "!border-accent !text-accent" : "")}
             onClick={() => {
               onToggleFavorite(video.id);
-              showToast(video.favorite ? 'Removed from favorites' : 'Added to favorites', 'success');
+              showToast(video.favorite ? 'Removed from liked' : 'Added to liked', 'success');
             }}
           >
             <Heart size={14} fill={video.favorite ? "currentColor" : "none"} trigger="parent" />
-            <span className="hidden sm:inline">{video.favorite ? 'Favorited' : 'Favorite'}</span>
+            <span className="hidden sm:inline">{video.favorite ? 'Liked' : 'Like'}</span>
           </button>
           
           <button 

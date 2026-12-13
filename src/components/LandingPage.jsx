@@ -135,7 +135,7 @@ export default function LandingPage({ onNavigateToAuth }) {
     },
     {
       q: 'How is watch history and progress managed?',
-      a: 'When signed in, resolved videos, favorites, and exact playback timestamps sync to your account via TeraPlay Cloud so you can resume on any device.'
+      a: 'When signed in, resolved videos, liked videos, and exact playback timestamps sync to your account via TeraPlay Cloud so you can resume on any device.'
     },
     {
       q: 'Is my library private?',
@@ -439,7 +439,7 @@ export default function LandingPage({ onNavigateToAuth }) {
               <div className="mt-8">
                 <h3 className="text-[18px] font-medium tracking-[-0.015em] text-fg mb-1.5">Synced library</h3>
                 <p className="text-muted text-[14px] leading-relaxed">
-                  Bookmark resolved videos, organize favorites, and resume playback to the exact second across devices.
+                  Bookmark resolved videos, organize liked videos, and resume playback to the exact second across devices.
                 </p>
               </div>
             </div>
@@ -542,7 +542,7 @@ export default function LandingPage({ onNavigateToAuth }) {
                   'Unlimited TeraBox link resolutions',
                   'Adaptive quality switcher (1080p / 720p / 480p / 360p)',
                   'Parallel stream probing & Redis pre-warming',
-                  'Synced watch history, favorites & share links',
+                  'Synced watch history, liked videos & share links',
                   'Custom themes, accents & keyboard shortcuts'
                 ].map((feature, idx) => (
                   <li key={idx} className="flex items-center gap-2.5 text-ink-muted">

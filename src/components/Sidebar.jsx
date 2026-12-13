@@ -146,11 +146,11 @@ export default function Sidebar({ isCollapsed = false, onToggleCollapse, onOpenC
               Library
             </div>
           )}
-          <Tooltip label="Favorites" show={isCollapsed}>
+          <Tooltip label="Liked" show={isCollapsed}>
             <Link to="/library?tab=favorites" className={navItemClass(isLibraryActive('favorites'))}>
               <ActiveNavBg active={isLibraryActive('favorites')} />
               <Heart size={16} className={`relative z-10 shrink-0 ${isLibraryActive('favorites') ? 'text-accent' : ''}`} trigger="parent" />
-              {!isCollapsed && <span className="relative z-10 truncate">Favorites</span>}
+              {!isCollapsed && <span className="relative z-10 truncate">Liked</span>}
             </Link>
           </Tooltip>
           <Tooltip label="History" show={isCollapsed}>
@@ -218,7 +218,7 @@ export default function Sidebar({ isCollapsed = false, onToggleCollapse, onOpenC
           className={`flex flex-col items-center justify-center gap-1 px-3 py-1.5 rounded-md transition-colors ${isLibraryActive('favorites') ? 'text-fg bg-surface-elevated' : 'text-muted hover:text-fg'}`}
         >
           <Heart size={18} className={isLibraryActive('favorites') ? 'text-accent' : ''} trigger="parent" />
-          <span className="text-[10px] font-medium">Favorites</span>
+          <span className="text-[10px] font-medium">Liked</span>
         </Link>
       </div>
 
