@@ -58,7 +58,7 @@ export default function NotFoundView() {
         >
           {attemptedPath}
         </code>{' '}
-        doesn't exist or has been moved.
+        doesn&apos;t exist or has been moved.
       </p>
 
       {/* Actions */}

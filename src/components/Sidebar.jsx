@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { m } from 'motion/react';
 import { SPRING_LAYOUT } from '../lib/motion';
-import { Home, Layers, Heart, History, User, Settings, LogOut, Compass } from 'kubai-icons-react/duotone';
+import { Home, Layers, Heart, History, User, Settings, LogOut, Compass, Search } from 'kubai-icons-react/duotone';
 import { ChevronLeft, ChevronRight } from 'kubai-icons-react';
 import ConfirmDialog from './ConfirmDialog';
 import { useAuth } from '../contexts/AuthContext';
@@ -19,10 +19,11 @@ function Tooltip({ label, children, show }) {
   );
 }
 
-export default function Sidebar({ isCollapsed = false, onToggleCollapse }) {
+export default function Sidebar({ isCollapsed = false, onToggleCollapse, onOpenCommandPalette }) {
   const location = useLocation();
   const { logout } = useAuth();
   const [signOutConfirm, setSignOutConfirm] = useState(false);
+  const isMac = typeof navigator !== 'undefined' && /Mac|iPod|iPhone|iPad/i.test(navigator.platform || navigator.userAgent || '');
 
   const isLibraryActive = (tab = 'all') => {
     if (location.pathname !== '/library') return false;
@@ -88,6 +89,27 @@ export default function Sidebar({ isCollapsed = false, onToggleCollapse }) {
             <ChevronRight size={22} trigger="parent" />
           </button>
         )}
+
+        <Tooltip label={isMac ? 'Search (⌘K)' : 'Search (Ctrl K)'} show={isCollapsed}>
+          <button
+            type="button"
+            onClick={onOpenCommandPalette}
+            className={`w-full flex items-center ${
+              isCollapsed ? 'justify-center px-0 py-2' : 'justify-between px-2.5 py-1.5'
+            } rounded-md text-[12px] text-muted hover:text-fg bg-[#070809] light:bg-bg border border-custom-border hover:border-hairline-strong transition-colors mb-5 cursor-pointer`}
+            aria-label="Open Command Palette"
+          >
+            <span className="flex items-center gap-2 min-w-0">
+              <Search size={14} className="shrink-0 text-ink-tertiary" trigger="parent" />
+              {!isCollapsed && <span className="truncate">Search...</span>}
+            </span>
+            {!isCollapsed && (
+              <kbd className="font-mono text-[10px] text-ink-tertiary bg-surface-elevated border border-custom-border rounded px-1.5 py-0.5 shrink-0">
+                {isMac ? '⌘K' : 'Ctrl K'}
+              </kbd>
+            )}
+          </button>
+        </Tooltip>
 
         <nav className="mb-6">
           {!isCollapsed && (

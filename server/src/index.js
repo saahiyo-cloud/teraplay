@@ -306,7 +306,7 @@ async function userCollection(req, res, keyFn) {
             const current = (await getJson(key, null));
             if (!current) return;
             let changed = false;
-            for (const [id, video] of stale) {
+            for (const [id] of stale) {
               const live = Array.isArray(current) ? current[id] : current[id];
               if (!live || !needsUrlRefresh(live)) continue;
               const refreshed = await refreshSignedUrls(live);

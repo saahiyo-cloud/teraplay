@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Link as LinkIcon, ClipboardPaste, Zap, Play, CircleX, User } from 'kubai-icons-react/duotone';
+import { Link as LinkIcon, ClipboardPaste, Zap, Play, CircleX } from 'kubai-icons-react/duotone';
 import { AnimatePresence, m } from 'motion/react';
 import { SPRING_LAYOUT } from '../lib/motion';
 import VideoCard from './VideoCard';

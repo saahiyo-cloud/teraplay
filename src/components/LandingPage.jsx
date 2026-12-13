@@ -20,20 +20,21 @@ import {
   DropdownMenuItem
 } from '@/components/ui/dropdown-menu';
 
+const ROTATING_WORDS = [
+  'without buffering',
+  'in high definition',
+  'directly from cloud',
+  'on any device'
+];
+
 export default function LandingPage({ onNavigateToAuth }) {
   const { settings, handleUpdateSettings } = useSettings(null);
 
-  const words = [
-    'without buffering',
-    'in high definition',
-    'directly from cloud',
-    'on any device'
-  ];
   const [wordIndex, setWordIndex] = useState(0);
 
   useEffect(() => {
     const interval = setInterval(() => {
-      setWordIndex((prev) => (prev + 1) % words.length);
+      setWordIndex((prev) => (prev + 1) % ROTATING_WORDS.length);
     }, 3000);
     return () => clearInterval(interval);
   }, []);
@@ -222,7 +223,7 @@ export default function LandingPage({ onNavigateToAuth }) {
               Stream TeraBox videos{' '}
               <span className="text-accent inline-block min-w-[220px] sm:min-w-[360px]">
                 <SlotText
-                  text={words[wordIndex]}
+                  text={ROTATING_WORDS[wordIndex]}
                   options={{ duration: 850, stagger: 70 }}
                 />
               </span>

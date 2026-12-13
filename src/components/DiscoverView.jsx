@@ -1,11 +1,11 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import VideoCard from './VideoCard';
 import { resolveUserAvatar, handleAvatarError } from '../utils/getAvatarUrl';
 import { useNavigate } from 'react-router-dom';
-import { Compass, Search, Filter, Play, CircleCheck, CirclePlus, Share, Sparkles, Maximize, Trash, Heart, Award, User, Monitor } from 'kubai-icons-react/duotone';
+import { Compass, Search, Filter, CircleCheck } from 'kubai-icons-react/duotone';
 import { m, AnimatePresence } from 'motion/react';
 import { SPRING_LAYOUT } from '../lib/motion';
-export default function DiscoverView({ videos = [], discoverVideos = [], onVideoSelect, onPreviewImage, onShareVideo, onImportVideo, currentUser, dbCategories = [], topCreators = [] }) {
+export default function DiscoverView({ videos = [], discoverVideos = [], onVideoSelect, onPreviewImage, onShareVideo, onImportVideo, dbCategories = [], topCreators = [] }) {
   const navigate = useNavigate();
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('All');
@@ -274,7 +274,7 @@ export default function DiscoverView({ videos = [], discoverVideos = [], onVideo
           <div>
             <h3 className="text-base font-bold text-fg mb-1">No matching videos</h3>
             <p className="text-xs text-muted max-w-xs leading-relaxed">
-              We couldn't find any shared videos matching your search filters. Try selecting a different category or creator.
+              We couldn&apos;t find any shared videos matching your search filters. Try selecting a different category or creator.
             </p>
           </div>
         </div>

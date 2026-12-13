@@ -3,7 +3,7 @@ import { m } from 'motion/react';
 import { EASE_OUT, DURATION } from '../lib/motion';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
-import { User, Mail, Shield, CircleCheck, Play, Clock, Heart, Activity, Camera, CircleX } from 'kubai-icons-react/duotone';
+import { User, Mail, Shield, CircleCheck, Play, Clock, Heart, Camera, CircleX } from 'kubai-icons-react/duotone';
 import { api } from '../lib/api';
 import { getInkfolkAvatarUrl, resolveUserAvatar, handleAvatarError } from '../utils/getAvatarUrl';
 

@@ -1,5 +1,5 @@
 import React from 'react';
-import { Trash, Play, Calendar, Clock, Database, EyeOff } from 'kubai-icons-react/duotone';
+import { Trash, Play, Calendar, Clock, EyeOff } from 'kubai-icons-react/duotone';
 
 export default function HistoryView({ history, onClearHistory, onRemoveItem, onPlayVideo }) {
   

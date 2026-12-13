@@ -7,6 +7,7 @@ import Sidebar from './components/Sidebar';
 import ErrorBoundary from './components/ErrorBoundary';
 import ConfirmDialog from './components/ConfirmDialog';
 import ShareModal from './components/ShareModal';
+import CommandPalette from './components/CommandPalette';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { api } from './lib/api';
 import { useDocumentMeta } from './hooks/useDocumentMeta';
@@ -156,6 +157,7 @@ function AppShell() {
   const [confirmDialog, setConfirmDialog] = useState({ isOpen: false, title: '', message: '', onConfirm: null });
   const [previewImage, setPreviewImage] = useState(null);
   const [shareVideo, setShareVideo] = useState(null);
+  const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
 
   // Sync public metadata updates into the current user's private library
   useEffect(() => {
@@ -395,6 +397,7 @@ function AppShell() {
       <Sidebar 
         isCollapsed={sidebarCollapsed} 
         onToggleCollapse={handleToggleSidebar} 
+        onOpenCommandPalette={() => setCommandPaletteOpen(true)}
         settings={settings}
         onUpdateSettings={handleUpdateSettings} trigger="parent" />
 
@@ -569,6 +572,15 @@ function AppShell() {
         isOpen={!!shareVideo}
         onClose={() => setShareVideo(null)}
         video={shareVideo}
+      />
+
+      <CommandPalette
+        isOpen={commandPaletteOpen}
+        onOpen={() => setCommandPaletteOpen(true)}
+        onClose={() => setCommandPaletteOpen(false)}
+        videos={videos}
+        onVideoSelect={handleVideoSelect}
+        onFetch={handleFetch}
       />
 
       {previewImage && (

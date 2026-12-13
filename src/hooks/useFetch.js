@@ -1,4 +1,4 @@
-import React, { useState, useRef, useCallback } from 'react';
+import { useState, useRef, useCallback } from 'react';
 import { api } from '../lib/api';
 import { formatDuration } from '../utils/formatDuration';
 import { detectResolution } from '../utils/detectResolution';
@@ -55,7 +55,7 @@ export function useFetch(currentUser, navigate, { videosRef, historyRef, userPro
       let data;
       try {
         data = await response.json();
-      } catch (err) {
+      } catch {
         throw new Error('Invalid response from server. Please try again.');
       }
 
@@ -188,7 +188,7 @@ export function useFetch(currentUser, navigate, { videosRef, historyRef, userPro
     } finally {
       setIsFetching(false);
     }
-  }, [currentUser, navigate, shareToDiscover, userProfile]);
+  }, [currentUser, historyRef, navigate, setHistoryInDb, setVideosInDb, shareToDiscover, userProfile, videosRef]);
 
   return { isFetching, fetchError, fetchStep, handleFetch, setFetchError };
 }

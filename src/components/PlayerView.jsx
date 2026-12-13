@@ -4,7 +4,7 @@ import { m, AnimatePresence } from 'motion/react';
 import { EASE_OUT, DURATION } from '../lib/motion';
 import { useNavigate } from 'react-router-dom';
 import Hls from 'hls.js';
-import { Play, Pause, RotateCcw, Volume, VolumeX, Maximize, Minimize, Download, Heart, Share, Copy, SkipForward, CircleHelp, CircleCheck, CircleAlert, CircleX, Trash } from 'kubai-icons-react/duotone';
+import { Play, Pause, RotateCcw, Volume, VolumeX, Maximize, Minimize, Download, Heart, Share, Copy, SkipForward, CircleHelp, CircleCheck, CircleAlert, Trash } from 'kubai-icons-react/duotone';
 import { ChevronLeft, ChevronDown } from 'kubai-icons-react';
 import { api } from '../lib/api';
 import { useAuth } from '../contexts/AuthContext';
@@ -371,7 +371,7 @@ export default function PlayerView({ video, relatedVideos, onVideoSelect, onBack
   const [isTranscoding, setIsTranscoding] = useState(false);
   // Prefer TeraBridge browser HLS (fmt=fmp4 remux). Progressive MP4 is fallback
   // only — proxy throughput through the VPS is too low for smooth progressive play.
-  const [hlsOnlyForId, setHlsOnlyForId] = useState(null);
+  const [, setHlsOnlyForId] = useState(null);
   const directFirst = false;
   
   const controlsTimeoutRef = useRef(null);
@@ -952,6 +952,7 @@ export default function PlayerView({ video, relatedVideos, onVideoSelect, onBack
       }
     };
     // apiBase is read via ref — remounting on apiBase change aborts in-flight manifest/play.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeVideoUrl, activeDownloadUrl, video.id, retryKey, directFirst]);
 
   // Progressive MP4 fallback: remounted <video> + React `src`.
@@ -1019,14 +1020,14 @@ export default function PlayerView({ video, relatedVideos, onVideoSelect, onBack
     };
   }, [isUsingFallback, mediaEpoch, video.id, activeDownloadUrl, activeVideoUrl]);
 
-  const resetControlsTimer = () => {
+  const resetControlsTimer = useCallback(() => {
     setShowControls(true);
     if (controlsTimeoutRef.current) clearTimeout(controlsTimeoutRef.current);
     // Only auto-hide when playing and not buffering
     if (isPlaying && !isBuffering) {
       controlsTimeoutRef.current = setTimeout(() => setShowControls(false), 3000);
     }
-  };
+  }, [isPlaying, isBuffering]);
 
   useEffect(() => {
     resetControlsTimer();
@@ -1035,7 +1036,7 @@ export default function PlayerView({ video, relatedVideos, onVideoSelect, onBack
       if (actionTimeoutRef.current) clearTimeout(actionTimeoutRef.current);
       if (skipFeedbackTimeoutRef.current) clearTimeout(skipFeedbackTimeoutRef.current);
     };
-  }, [isPlaying, isBuffering]);
+  }, [isPlaying, isBuffering, resetControlsTimer]);
 
   const handlePlayPause = () => {
     if (!videoRef.current) return;
