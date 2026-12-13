@@ -112,7 +112,7 @@ export default function HistoryView({ history, onClearHistory, onRemoveItem, onP
   };
 
   return (
-    <div className="max-w-4xl flex-1 flex flex-col">
+    <div className="max-w-5xl w-full flex-1 flex flex-col">
       <header className="flex flex-col sm:flex-row justify-between items-start sm:items-end gap-4 mb-8">
         <div>
           <h1 className="text-2xl sm:text-[28px] font-semibold tracking-[-0.02em] text-fg">Watch History</h1>
@@ -121,7 +121,7 @@ export default function HistoryView({ history, onClearHistory, onRemoveItem, onP
         {history.length > 0 && (
           <button 
             onClick={onClearHistory}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-surface border border-custom-border text-muted hover:text-fg hover:bg-surface-elevated text-[13px] font-medium transition-colors cursor-pointer"
+            className="linear-btn-secondary flex items-center gap-1.5 px-3.5 h-8 rounded-full text-[12px] font-medium text-muted hover:text-fg cursor-pointer"
           >
             <Trash className="w-3.5 h-3.5" trigger="parent" />
             <span>Clear history</span>
@@ -136,7 +136,7 @@ export default function HistoryView({ history, onClearHistory, onRemoveItem, onP
           {renderHistoryList(earlier, 'Earlier')}
         </div>
       ) : (
-        <div className="flex-1 flex flex-col items-center justify-center py-24 px-6 text-center border border-dashed border-custom-border rounded-3xl bg-white/[0.01]">
+        <div className="flex-1 flex flex-col items-center justify-center py-24 px-6 text-center border border-dashed border-custom-border rounded-xl bg-surface/40">
           <div className="w-16 h-16 bg-surface-elevated border border-custom-border rounded-full grid place-items-center mb-6 text-muted">
             <EyeOff size={28} trigger="parent" />
           </div>

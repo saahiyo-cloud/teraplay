@@ -1,16 +1,43 @@
 import React, { useState, useEffect } from 'react';
-import { Settings, Play, CircleCheck, EyeOff, RotateCw, Sliders, Cloud, Sun, Moon, Monitor, Image } from 'kubai-icons-react/duotone';
+import { CircleCheck, RotateCw, Sun, Moon, Monitor } from 'kubai-icons-react/duotone';
 import { ChevronDown } from 'kubai-icons-react';
 import { ACCENT_COLORS } from '../lib/accentColors';
 import ConfirmDialog from './ConfirmDialog';
 
-export default function SettingsView({ settings = { autoplay: true, rememberProgress: true, resolution: 'auto', accentColor: 'mono', autoFetch: true, themeMode: 'dark', shareToDiscover: false }, onUpdateSettings, onResetData, currentUser }) {
+function LinearSwitch({ checked, onChange, ariaLabel }) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      aria-label={ariaLabel}
+      onClick={onChange}
+      className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full border transition-colors duration-150 ${
+        checked
+          ? 'bg-accent border-accent'
+          : 'bg-surface-3 border-custom-border'
+      }`}
+    >
+      <span
+        className={`pointer-events-none block h-3.5 w-3.5 rounded-full bg-white transition-transform duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] ${
+          checked ? 'translate-x-[18px]' : 'translate-x-[2px]'
+        }`}
+      />
+    </button>
+  );
+}
+
+export default function SettingsView({
+  settings = { autoplay: true, rememberProgress: true, resolution: 'auto', accentColor: 'indigo', autoFetch: true, themeMode: 'dark', shareToDiscover: false },
+  onUpdateSettings,
+  onResetData,
+  currentUser
+}) {
   const [selectedColor, setSelectedColor] = useState(settings.accentColor);
   const [autoplay, setAutoplay] = useState(settings.autoplay);
   const [rememberProgress, setRememberProgress] = useState(settings.rememberProgress);
   const [resolution, setResolution] = useState(settings.resolution);
   const [themeMode, setThemeMode] = useState(settings.themeMode || 'dark');
-  const [showBackground, setShowBackground] = useState(settings.showBackground !== false);
   const [shareToDiscover, setShareToDiscover] = useState(settings.shareToDiscover === true);
 
   const [resetFeedback, setResetFeedback] = useState(false);
@@ -23,7 +50,6 @@ export default function SettingsView({ settings = { autoplay: true, rememberProg
     setRememberProgress(settings.rememberProgress);
     setResolution(settings.resolution);
     setThemeMode(settings.themeMode || 'dark');
-    setShowBackground(settings.showBackground !== false);
     setShareToDiscover(settings.shareToDiscover === true);
   }, [settings]);
 
@@ -65,10 +91,6 @@ export default function SettingsView({ settings = { autoplay: true, rememberProg
     }
   };
 
-  const triggerReset = () => {
-    setConfirmOpen(true);
-  };
-
   const handleConfirmReset = () => {
     setConfirmOpen(false);
     onResetData();
@@ -77,247 +99,208 @@ export default function SettingsView({ settings = { autoplay: true, rememberProg
   };
 
   return (
-    <div className="max-w-4xl flex flex-col gap-6">
-      <header className="mb-2">
-        <h1 className="text-2xl sm:text-[28px] font-semibold tracking-[-0.02em] text-fg">Settings</h1>
-        <p className="text-muted text-[13px] mt-1">Adjust application configurations, playback rules, and appearance.</p>
+    <div className="max-w-4xl w-full flex flex-col gap-8 pb-10">
+      <header className="border-b border-custom-border pb-5">
+        <h1 className="text-2xl sm:text-[26px] font-semibold tracking-[-0.025em] text-fg">Settings</h1>
+        <p className="text-muted text-[13px] mt-1">Manage playback behavior, appearance, privacy, and cloud sync.</p>
       </header>
 
-      {/* Cloud Connection Card */}
-      <div className="linear-panel p-6">
-        <div className="flex items-center gap-2.5 mb-4 select-none text-fg font-semibold text-[15px] border-b border-custom-border pb-3">
-          <Cloud size={18} className="text-accent" trigger="parent" />
-          <h2>Cloud Sync Status</h2>
-        </div>
-        <div className="flex items-center gap-2.5">
-          <div className="w-2 h-2 rounded-full bg-semantic-success"></div>
-          <span className="text-[14px] text-fg font-medium">Synced with TeraPlay Cloud</span>
-        </div>
-        <p className="text-[13px] text-muted mt-2">
-          Logged in as <span className="text-fg font-medium">{currentUser?.email}</span>. Your playlists, history, and preferences are synced automatically.
-        </p>
-      </div>
-
-      <form onSubmit={handleSaveSettings} className="flex flex-col gap-6">
-        
-        {/* Playback Settings Card */}
-        <div className="linear-panel p-6">
-          <div className="flex items-center gap-2.5 mb-5 select-none text-fg font-semibold text-[15px] border-b border-custom-border pb-3">
-            <Sliders size={18} className="text-accent" trigger="parent" />
-            <h2>Playback Options</h2>
+      {/* Cloud Sync */}
+      <section className="flex flex-col gap-2.5">
+        <h2 className="text-[12px] font-medium text-ink-muted tracking-[0.01em] px-0.5 select-none">Cloud Sync</h2>
+        <div className="linear-list divide-y divide-custom-border">
+          <div className="px-4 py-3.5 flex items-center justify-between gap-4">
+            <div>
+              <div className="text-[13px] font-medium text-fg flex items-center gap-2">
+                <span className="w-1.5 h-1.5 rounded-full bg-semantic-success" />
+                <span>Synced with TeraPlay Cloud</span>
+              </div>
+              <p className="text-[12px] text-muted mt-0.5">
+                Signed in as <span className="text-ink-muted font-medium">{currentUser?.email}</span>
+              </p>
+            </div>
+            <span className="px-2 py-0.5 rounded bg-surface-elevated border border-custom-border text-[11px] font-mono text-ink-muted">
+              Active
+            </span>
           </div>
+        </div>
+      </section>
 
-          <div className="flex flex-col gap-6">
-            <div className="flex justify-between items-center">
+      <form onSubmit={handleSaveSettings} className="flex flex-col gap-8">
+        {/* Playback */}
+        <section className="flex flex-col gap-2.5">
+          <h2 className="text-[12px] font-medium text-ink-muted tracking-[0.01em] px-0.5 select-none">Playback</h2>
+          <div className="linear-list divide-y divide-custom-border">
+            <div className="px-4 py-3.5 flex items-center justify-between gap-4">
               <div>
-                <label className="font-semibold text-sm text-fg block select-none">Auto-play next video</label>
-                <span className="text-xs text-muted">Automatically open and stream the next video queue item.</span>
+                <label className="text-[13px] font-medium text-fg block select-none">Auto-play next video</label>
+                <span className="text-[12px] text-muted">Automatically start the next item in your queue.</span>
               </div>
-              <button 
-                type="button" 
-                onClick={() => setAutoplay(!autoplay)}
-                className={`w-12 h-6 rounded-full p-1 cursor-pointer transition-colors duration-200 ${autoplay ? 'bg-accent' : 'bg-black/15 dark:bg-white/10 border border-custom-border'}`}
-                aria-label="Toggle auto-play next video"
-              >
-                <div className={`w-4 h-4 rounded-full transition-transform duration-200 ${autoplay ? 'translate-x-6 bg-white shadow-sm' : 'translate-x-0 bg-white shadow-sm'}`} />
-              </button>
+              <LinearSwitch
+                checked={autoplay}
+                onChange={() => setAutoplay(!autoplay)}
+                ariaLabel="Toggle auto-play next video"
+              />
             </div>
 
-            <div className="flex justify-between items-center">
+            <div className="px-4 py-3.5 flex items-center justify-between gap-4">
               <div>
-                <label className="font-semibold text-sm text-fg block select-none">Remember watch progress</label>
-                <span className="text-xs text-muted">Continue video playback exactly where you left off.</span>
+                <label className="text-[13px] font-medium text-fg block select-none">Remember watch progress</label>
+                <span className="text-[12px] text-muted">Resume playback from where you left off across devices.</span>
               </div>
-              <button 
-                type="button" 
-                onClick={() => setRememberProgress(!rememberProgress)}
-                className={`w-12 h-6 rounded-full p-1 cursor-pointer transition-colors duration-200 ${rememberProgress ? 'bg-accent' : 'bg-black/15 dark:bg-white/10 border border-custom-border'}`}
-                aria-label="Toggle remember watch progress"
-              >
-                <div className={`w-4 h-4 rounded-full transition-transform duration-200 ${rememberProgress ? 'translate-x-6 bg-white shadow-sm' : 'translate-x-0 bg-white shadow-sm'}`} />
-              </button>
+              <LinearSwitch
+                checked={rememberProgress}
+                onChange={() => setRememberProgress(!rememberProgress)}
+                ariaLabel="Toggle remember watch progress"
+              />
             </div>
 
-            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+            <div className="px-4 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
-                <label htmlFor="resolution" className="font-semibold text-sm text-fg block select-none">Default playback quality</label>
-                <span className="text-xs text-muted">Initial target video quality to stream from TeraBox link.</span>
+                <label htmlFor="resolution" className="text-[13px] font-medium text-fg block select-none">Default playback quality</label>
+                <span className="text-[12px] text-muted">Initial target resolution when opening a TeraBox stream.</span>
               </div>
-              <div className="relative w-full sm:w-48 bg-surface border border-custom-border rounded-xl text-sm text-fg px-3 py-2 flex items-center justify-between focus-within:border-accent">
-                <select 
+              <div className="relative w-full sm:w-44 bg-bg border border-custom-border rounded-md text-[13px] text-fg px-3 py-1.5 flex items-center justify-between focus-within:border-hairline-strong">
+                <select
                   id="resolution"
                   value={resolution}
                   onChange={(e) => setResolution(e.target.value)}
-                  className="w-full bg-transparent border-none outline-none appearance-none pr-8 cursor-pointer text-fg"
+                  className="w-full bg-transparent border-none outline-none appearance-none pr-6 cursor-pointer text-fg"
                 >
                   <option value="auto" className="bg-surface">Auto Adjust</option>
                   <option value="720p" className="bg-surface">720P HD</option>
                   <option value="480p" className="bg-surface">480P</option>
+                  <option value="360p" className="bg-surface">360P Data Saver</option>
                 </select>
-                <ChevronDown size={16} className="text-muted absolute right-3 pointer-events-none" trigger="parent" />
+                <ChevronDown size={13} className="text-muted pointer-events-none shrink-0" trigger="parent" />
               </div>
             </div>
           </div>
-        </div>
+        </section>
 
-        {/* Theme customization */}
-        <div className="glass-card p-5 md:p-6 border border-custom-border rounded-2xl">
-          <div className="flex items-center gap-3 mb-6 select-none text-fg font-bold text-base md:text-lg border-b border-custom-border/50 pb-3">
-            <Settings size={20} className="text-accent" trigger="parent" />
-            <h2>Theme & Customization</h2>
-          </div>
-
-          <div className="flex flex-col gap-6">
-            <div>
-              <label className="font-semibold text-sm text-fg block mb-2 select-none">Application Accent Theme</label>
-              <span className="text-xs text-muted block mb-5">Change the core highlight tint of links, glows, sliders, and progress indicators.</span>
-              
-              <div className="flex gap-4 items-center">
-                {ACCENT_COLORS.map(color => (
-                  <button
-                    key={color.name}
-                    type="button"
-                    onClick={() => applyColor(color)}
-                    className="w-10 h-10 rounded-full flex items-center justify-center border-2 transition-transform duration-150 hover:scale-110 shadow-soft cursor-pointer relative"
-                    style={{ 
-                      backgroundColor: color.hex,
-                      borderColor: selectedColor === color.name ? '#ffffff' : 'transparent'
-                    }}
-                    aria-label={`Select ${color.name} theme`}
-                  >
-                    {selectedColor === color.name && (
-                      <CircleCheck size={18} className="text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.5)]" trigger="parent" />
-                    )}
-                  </button>
-                ))}
+        {/* Appearance */}
+        <section className="flex flex-col gap-2.5">
+          <h2 className="text-[12px] font-medium text-ink-muted tracking-[0.01em] px-0.5 select-none">Appearance</h2>
+          <div className="linear-list divide-y divide-custom-border">
+            <div className="px-4 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <label className="text-[13px] font-medium text-fg block select-none">Accent color</label>
+                <span className="text-[12px] text-muted">Highlight color for active indicators, links, and progress bars.</span>
+              </div>
+              <div className="flex items-center gap-2">
+                {ACCENT_COLORS.map((color) => {
+                  const isSelected = selectedColor === color.name;
+                  return (
+                    <button
+                      key={color.name}
+                      type="button"
+                      onClick={() => applyColor(color)}
+                      className={`w-5 h-5 rounded-full transition-transform duration-150 cursor-pointer relative ${
+                        isSelected ? 'ring-2 ring-fg ring-offset-2 ring-offset-surface scale-105' : 'opacity-80 hover:opacity-100'
+                      }`}
+                      style={{ backgroundColor: color.hex }}
+                      aria-label={`Select ${color.name} theme`}
+                      title={color.name}
+                    />
+                  );
+                })}
               </div>
             </div>
 
-            <div className="border-t border-custom-border/50 pt-6">
-              <label className="font-semibold text-sm text-fg block mb-2 select-none">Theme Mode</label>
-              <span className="text-xs text-muted block mb-5">Switch between dark, light, or OS-syncing system color scheme.</span>
-              
-              <div className="grid grid-cols-3 gap-3 md:gap-4 max-w-lg">
+            <div className="px-4 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <label className="text-[13px] font-medium text-fg block select-none">Interface theme</label>
+                <span className="text-[12px] text-muted">Choose dark, light, or match your system preference.</span>
+              </div>
+              <div className="inline-flex bg-bg border border-custom-border p-0.5 rounded-md self-start sm:self-auto">
                 {[
-                  { mode: 'dark', label: 'Dark Mode', desc: 'Sleek & deep dark theme', icon: Moon },
-                  { mode: 'light', label: 'Light Mode', desc: 'Clean & high contrast', icon: Sun },
-                  { mode: 'system', label: 'System Mode', desc: 'Syncs with your device', icon: Monitor }
-                ].map(({ mode, label, desc, icon: Icon }) => {
+                  { mode: 'dark', label: 'Dark', icon: Moon },
+                  { mode: 'light', label: 'Light', icon: Sun },
+                  { mode: 'system', label: 'System', icon: Monitor }
+                ].map(({ mode, label, icon: Icon }) => {
                   const isActive = themeMode === mode;
                   return (
                     <button
                       key={mode}
                       type="button"
                       onClick={() => applyThemeMode(mode)}
-                      className={`flex flex-col items-center gap-2.5 p-3 md:p-4 rounded-xl border text-center transition-colors duration-150 cursor-pointer select-none group relative overflow-hidden ${
-                        isActive 
-                          ? 'border-accent bg-accent-muted text-fg' 
-                          : 'border-custom-border hover:border-muted hover:bg-surface-elevated/40 text-muted hover:text-fg'
+                      className={`flex items-center gap-1.5 px-2.5 py-1 rounded text-[12px] font-medium transition-colors cursor-pointer ${
+                        isActive
+                          ? 'bg-surface-elevated text-fg border border-custom-border'
+                          : 'text-muted hover:text-fg border border-transparent'
                       }`}
                     >
-                      <Icon size={18} className={isActive ? 'text-accent' : 'text-muted group-hover:text-fg transition-colors'} />
-                      <div>
-                        <div className="text-xs font-bold">{label}</div>
-                        <div className="text-[9px] opacity-65 mt-0.5 leading-tight hidden sm:block">{desc}</div>
-                      </div>
-                      {isActive && (
-                        <div className="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-accent"></div>
-                      )}
+                      <Icon size={13} className={isActive ? 'text-accent' : ''} />
+                      <span>{label}</span>
                     </button>
                   );
                 })}
               </div>
             </div>
+          </div>
+        </section>
 
-            <div className="border-t border-custom-border/50 pt-6">
-              <div className="flex justify-between items-center">
-                <div>
-                  <label className="font-semibold text-sm text-fg block select-none">Custom Background</label>
-                  <span className="text-xs text-muted">Show the dynamic wave backdrop image behind page content.</span>
-                </div>
-                <button 
-                  type="button" 
-                  onClick={() => {
-                    const next = !showBackground;
-                    setShowBackground(next);
-                    if (onUpdateSettings) onUpdateSettings({ showBackground: next });
-                  }}
-                  className={`w-12 h-6 rounded-full p-1 cursor-pointer transition-colors duration-200 ${showBackground ? 'bg-accent' : 'bg-black/15 dark:bg-white/10 border border-custom-border'}`}
-                  aria-label="Toggle custom background"
-                >
-                  <div className={`w-4 h-4 rounded-full transition-transform duration-200 ${showBackground ? 'translate-x-6 bg-white shadow-sm' : 'translate-x-0 bg-white shadow-sm'}`} />
-                </button>
+        {/* Privacy */}
+        <section className="flex flex-col gap-2.5">
+          <h2 className="text-[12px] font-medium text-ink-muted tracking-[0.01em] px-0.5 select-none">Privacy</h2>
+          <div className="linear-list divide-y divide-custom-border">
+            <div className="px-4 py-3.5 flex items-center justify-between gap-4">
+              <div>
+                <label className="text-[13px] font-medium text-fg block select-none">Share imported videos to Discover</label>
+                <span className="text-[12px] text-muted">Off by default. When enabled, imported links appear in the public Discover catalog.</span>
               </div>
+              <LinearSwitch
+                checked={shareToDiscover}
+                onChange={() => {
+                  const next = !shareToDiscover;
+                  setShareToDiscover(next);
+                  if (onUpdateSettings) onUpdateSettings({ shareToDiscover: next });
+                }}
+                ariaLabel="Toggle share videos to Discover"
+              />
             </div>
           </div>
-        </div>
+        </section>
 
-        {/* Privacy Settings */}
-        <div className="glass-card p-5 md:p-6 border border-custom-border rounded-2xl">
-          <div className="flex items-center gap-3 mb-6 select-none text-fg font-bold text-base md:text-lg border-b border-custom-border/50 pb-3">
-            <EyeOff size={20} className="text-accent" trigger="parent" />
-            <h2>Privacy</h2>
-          </div>
-          <div className="flex justify-between items-center">
-            <div>
-              <label className="font-semibold text-sm text-fg block select-none">Share videos to Discover</label>
-              <span className="text-xs text-muted">When enabled, videos you import are published to the public Discover feed for other users to browse. Off by default to protect your privacy.</span>
+        {/* Danger Zone */}
+        <section className="flex flex-col gap-2.5">
+          <h2 className="text-[12px] font-medium text-rose-400/90 tracking-[0.01em] px-0.5 select-none">Danger Zone</h2>
+          <div className="linear-list border-rose-500/20 divide-y divide-custom-border">
+            <div className="px-4 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h3 className="text-[13px] font-medium text-fg select-none">Reset cloud database</h3>
+                <p className="text-[12px] text-muted">Clear all watch progress, favorites, and imported library items.</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setConfirmOpen(true)}
+                className="flex items-center gap-1.5 px-3 py-1.5 bg-rose-500/10 border border-rose-500/25 text-rose-400 hover:bg-rose-500/20 rounded-md text-[12px] font-medium transition-colors cursor-pointer shrink-0 self-start sm:self-auto"
+              >
+                <RotateCw size={13} trigger="parent" />
+                <span>Reset database</span>
+              </button>
             </div>
-            <button
-              type="button"
-              onClick={() => {
-                const next = !shareToDiscover;
-                setShareToDiscover(next);
-                if (onUpdateSettings) onUpdateSettings({ shareToDiscover: next });
-              }}
-              className={`w-12 h-6 rounded-full p-1 cursor-pointer transition-colors duration-200 ${shareToDiscover ? 'bg-accent' : 'bg-black/15 dark:bg-white/10 border border-custom-border'}`}
-              aria-label="Toggle share videos to Discover"
-            >
-              <div className={`w-4 h-4 rounded-full transition-transform duration-200 ${shareToDiscover ? 'translate-x-6 bg-white shadow-sm' : 'translate-x-0 bg-white shadow-sm'}`} />
-            </button>
+            {resetFeedback && (
+              <div className="px-4 py-2.5 text-[12px] text-rose-400 font-medium">
+                Cloud database reset completed.
+              </div>
+            )}
           </div>
-        </div>
+        </section>
 
-        {/* Danger zone / resets */}
-        <div className="glass-card p-5 md:p-6 border border-rose-500/20 bg-rose-500/[0.02] rounded-2xl">
-          <div className="flex items-center gap-3 mb-6 select-none text-rose-400 font-bold text-base md:text-lg border-b border-rose-500/10 pb-3">
-            <EyeOff size={20} trigger="parent" />
-            <h2>Danger Zone</h2>
-          </div>
-
-          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-            <div>
-              <h3 className="font-semibold text-sm text-fg select-none">Reset cloud database</h3>
-              <p className="text-xs text-muted">Clear all custom downloads, favorites, and reset default library streams in the cloud.</p>
-            </div>
-            <button 
-              type="button" 
-              onClick={triggerReset}
-              className="flex items-center gap-2 px-5 py-2.5 bg-rose-500/10 border border-rose-500/20 text-rose-400 hover:bg-rose-500/25 hover:border-rose-500/30 rounded-xl text-sm font-semibold transition-all duration-200 cursor-pointer"
-            >
-              <RotateCw size={16} trigger="parent" />
-              <span>Reset Database</span>
-            </button>
-          </div>
-          {resetFeedback && (
-            <div className="mt-4 text-xs text-rose-400 font-medium animate-fade-in">Cloud database reset completed.</div>
-          )}
-        </div>
-
-        {/* Settings Buttons */}
-        <div className="flex items-center gap-4">
-          <button 
-            type="submit" 
-            className="flex items-center justify-center gap-2 px-6 py-2.5 bg-accent text-bg rounded-xl font-semibold shadow-[0_4px_12px_var(--color-accent-muted)] hover:-translate-y-0.5 hover:shadow-[0_8px_20px_var(--color-accent-muted)] transition-all cursor-pointer"
+        {/* Save Bar */}
+        <div className="flex items-center gap-3 pt-2 border-t border-custom-border">
+          <button
+            type="submit"
+            className="linear-btn-primary h-8 flex items-center justify-center gap-1.5 px-4 rounded-full font-medium text-[12px] cursor-pointer"
           >
-            {saveFeedback ? <CircleCheck size={18} trigger="parent" /> : null}
-            <span>{saveFeedback ? 'Settings Saved' : 'Save Configs'}</span>
+            {saveFeedback && <CircleCheck size={14} trigger="parent" />}
+            <span>{saveFeedback ? 'Saved' : 'Save changes'}</span>
           </button>
           {saveFeedback && (
-            <span className="text-xs text-accent animate-fade-in font-medium">Configurations written to cloud database.</span>
+            <span className="text-[12px] text-semantic-success font-medium">Preferences synced to cloud.</span>
           )}
         </div>
-        
       </form>
 
       <ConfirmDialog

@@ -51,28 +51,43 @@ export default function Sidebar({ isCollapsed = false, onToggleCollapse }) {
 
   return (
     <>
-      <aside className={`fixed left-0 top-0 ${isCollapsed ? 'w-16 px-2.5 py-4' : 'w-60 px-3.5 py-4'} h-screen flex flex-col border-r border-custom-border bg-bg z-[100] hidden md:flex transition-all duration-200 select-none`}>
-        <button
-          type="button"
-          onClick={onToggleCollapse}
-          className="absolute top-5 right-0 translate-x-1/2 z-[110] w-6 h-6 rounded-full bg-surface-elevated border border-custom-border text-muted hover:text-fg hover:border-hairline-strong flex items-center justify-center transition-colors cursor-pointer"
-          title={isCollapsed ? 'Expand Sidebar' : 'Collapse Sidebar'}
-        >
-          {isCollapsed ? <ChevronRight size={13} trigger="parent" /> : <ChevronLeft size={13} trigger="parent" />}
-        </button>
+      <aside className={`fixed left-0 top-0 ${isCollapsed ? 'w-16 px-2.5 py-4' : 'w-60 px-3 py-4'} h-screen flex flex-col border-r border-custom-border bg-[#08090b] light:bg-surface z-[100] hidden md:flex transition-[width,padding] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] select-none`}>
+        <div className={`flex items-center ${isCollapsed ? 'justify-center mb-6' : 'justify-between px-2 mb-6'}`}>
+          <Link
+            to="/"
+            data-kubai-trigger
+            className="flex items-center gap-2.5 font-semibold text-[14px] tracking-tight text-fg cursor-pointer min-w-0"
+          >
+            <div className="w-6 h-6 bg-accent rounded-md grid place-items-center text-white shrink-0">
+              <svg viewBox="0 0 24 24" className="w-3 h-3 ml-0.5" fill="currentColor" aria-hidden="true">
+                <path d="M8 5.14v13.72L19 12 8 5.14z" />
+              </svg>
+            </div>
+            {!isCollapsed && <span className="truncate">TeraPlay</span>}
+          </Link>
 
-        <Link
-          to="/"
-          data-kubai-trigger
-          className={`flex items-center ${isCollapsed ? 'justify-center mb-6' : 'gap-2.5 px-2 mb-6'} font-semibold text-[15px] tracking-tight text-fg cursor-pointer`}
-        >
-          <div className="w-7 h-7 bg-accent rounded-md grid place-items-center text-white shrink-0">
-            <svg viewBox="0 0 24 24" className="w-3.5 h-3.5 ml-0.5" fill="currentColor" aria-hidden="true">
-              <path d="M8 5.14v13.72L19 12 8 5.14z" />
-            </svg>
-          </div>
-          {!isCollapsed && <span className="truncate">TeraPlay</span>}
-        </Link>
+          {!isCollapsed && (
+            <button
+              type="button"
+              onClick={onToggleCollapse}
+              className="w-6 h-6 rounded-md text-muted hover:text-fg hover:bg-surface-elevated flex items-center justify-center transition-colors cursor-pointer shrink-0"
+              title="Collapse Sidebar"
+            >
+              <ChevronLeft size={14} trigger="parent" />
+            </button>
+          )}
+        </div>
+
+        {isCollapsed && (
+          <button
+            type="button"
+            onClick={onToggleCollapse}
+            className="mx-auto mb-4 w-8 h-7 rounded-md text-muted hover:text-fg hover:bg-surface-elevated flex items-center justify-center transition-colors cursor-pointer"
+            title="Expand Sidebar"
+          >
+            <ChevronRight size={14} trigger="parent" />
+          </button>
+        )}
 
         <nav className="mb-6">
           {!isCollapsed && (
@@ -144,7 +159,7 @@ export default function Sidebar({ isCollapsed = false, onToggleCollapse }) {
             <button
               type="button"
               onClick={() => setSignOutConfirm(true)}
-              className={`w-full flex items-center ${isCollapsed ? 'justify-center px-0' : 'gap-2.5 px-2.5'} py-2 rounded-md text-[13px] font-medium text-rose-400/80 hover:bg-rose-500/10 hover:text-rose-400 transition-colors text-left cursor-pointer mt-0.5`}
+              className={`w-full flex items-center ${isCollapsed ? 'justify-center px-0' : 'gap-2.5 px-2.5'} py-2 rounded-md text-[13px] font-medium text-muted hover:bg-rose-500/10 hover:text-rose-400 transition-colors text-left cursor-pointer mt-0.5`}
             >
               <LogOut size={16} className="shrink-0" trigger="parent" />
               {!isCollapsed && <span className="truncate">Sign out</span>}

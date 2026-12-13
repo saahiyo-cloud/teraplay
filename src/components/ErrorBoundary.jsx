@@ -46,13 +46,13 @@ export default class ErrorBoundary extends React.Component {
             <div className="flex gap-3">
               <button
                 onClick={this.handleGoHome}
-                className="px-5 py-2.5 bg-surface-elevated border border-custom-border text-fg rounded-xl text-sm font-semibold hover:bg-surface transition-all cursor-pointer"
+                className="linear-btn-secondary px-4 h-9 rounded-full text-[13px] font-medium cursor-pointer"
               >
                 Go Home
               </button>
               <button
                 onClick={this.handleReload}
-                className="flex items-center gap-2 px-5 py-2.5 bg-accent text-bg rounded-xl text-sm font-semibold hover:opacity-90 transition-opacity cursor-pointer"
+                className="linear-btn-inverse flex items-center gap-2 px-4 h-9 rounded-full text-[13px] font-medium cursor-pointer"
               >
                 <RotateCcw size={14} trigger="parent" />
                 Reload App

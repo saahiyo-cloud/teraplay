@@ -1730,7 +1730,7 @@ export default function PlayerView({ video, relatedVideos, onVideoSelect, onBack
                   setMediaEpoch((n) => n + 1);
                   setRetryKey((n) => n + 1);
                 }}
-                className="px-4 py-2 bg-white/10 hover:bg-white/20 border border-white/10 text-white font-semibold rounded-xl text-xs transition-all cursor-pointer select-none"
+                className="linear-btn-secondary px-4 h-8 text-white font-medium rounded-full text-[12px] cursor-pointer select-none"
               >
                 Retry Playback
               </button>
@@ -1895,7 +1895,7 @@ export default function PlayerView({ video, relatedVideos, onVideoSelect, onBack
                           animate={{ opacity: 1, scale: 1 }}
                           exit={{ opacity: 0, scale: 0.96 }}
                           transition={{ duration: DURATION.fast, ease: EASE_OUT }}
-                          className="origin-bottom-right absolute bottom-9 right-0 bg-surface-elevated border border-custom-border rounded-xl p-1 shadow-glass z-30 flex flex-col w-36"
+                          className="origin-bottom-right absolute bottom-9 right-0 bg-surface-elevated border border-custom-border rounded-lg p-1 z-30 flex flex-col w-36"
                         >
                           {qualities.length > 0 ? (
                             qualities.map(q => (
@@ -1931,7 +1931,7 @@ export default function PlayerView({ video, relatedVideos, onVideoSelect, onBack
                       <ChevronDown size={12} className="opacity-70" trigger="parent" />
                     </button>
                   } />
-                  <DropdownMenuContent align="end" side="top" className="w-20 bg-zinc-950 border border-white/10 rounded-xl overflow-hidden shadow-2xl p-1 flex flex-col z-[110]">
+                  <DropdownMenuContent align="end" side="top" className="w-20 bg-surface-elevated border border-custom-border rounded-lg overflow-hidden p-1 flex flex-col z-[110]">
                     {[0.5, 1.0, 1.25, 1.5, 2.0].map(speed => (
                       <DropdownMenuItem
                         key={speed}
@@ -1987,7 +1987,7 @@ export default function PlayerView({ video, relatedVideos, onVideoSelect, onBack
             <div className="text-[10px] font-medium text-ink-tertiary uppercase tracking-[0.4px]">Category</div>
             <button 
               onClick={() => setShowCategoryDropdown(!showCategoryDropdown)}
-              className="w-fit flex items-center justify-between gap-4 px-3 py-1.5 bg-surface-elevated hover:bg-surface-3 border border-custom-border hover:border-hairline-strong rounded-md text-[12px] font-medium text-fg transition-colors cursor-pointer text-left"
+              className="linear-btn-secondary w-fit flex items-center justify-between gap-4 px-3.5 h-8 rounded-full text-[12px] font-medium cursor-pointer text-left"
             >
               <span className="flex items-center gap-2">
                 <span className="w-1.5 h-1.5 rounded-full bg-accent"></span>
@@ -2034,14 +2034,14 @@ export default function PlayerView({ video, relatedVideos, onVideoSelect, onBack
             target="_blank"
             rel="noopener noreferrer"
             onClick={() => showToast('Download started', 'success')}
-            className="flex items-center justify-center gap-1.5 py-2 px-3 rounded-md bg-accent hover:bg-accent-hover text-white font-medium text-[12px] transition-colors cursor-pointer text-center select-none"
+            className="linear-btn-primary h-9 flex items-center justify-center gap-1.5 px-3 rounded-full font-medium text-[12px] cursor-pointer text-center select-none"
           >
             <Download size={14} trigger="parent" />
             <span>Download</span>
           </a>
 
           <button 
-            className={"flex items-center justify-center gap-1.5 py-2 px-3 rounded-md border bg-surface-elevated hover:bg-surface-3 font-medium text-[12px] transition-colors cursor-pointer " + (video.favorite ? "border-accent text-accent" : "border-custom-border text-fg")}
+            className={"linear-btn-secondary h-9 flex items-center justify-center gap-1.5 px-3 rounded-full font-medium text-[12px] cursor-pointer " + (video.favorite ? "!border-accent !text-accent" : "")}
             onClick={() => {
               onToggleFavorite(video.id);
               showToast(video.favorite ? 'Removed from favorites' : 'Added to favorites', 'success');
@@ -2052,7 +2052,7 @@ export default function PlayerView({ video, relatedVideos, onVideoSelect, onBack
           </button>
           
           <button 
-            className="flex items-center justify-center gap-1.5 py-2 px-3 rounded-md border border-custom-border bg-surface-elevated hover:bg-surface-3 font-medium text-[12px] text-fg transition-colors cursor-pointer"
+            className="linear-btn-secondary h-9 flex items-center justify-center gap-1.5 px-3 rounded-full font-medium text-[12px] cursor-pointer"
             onClick={handleShare}
           >
             <Share size={14} trigger="parent" />
@@ -2060,7 +2060,7 @@ export default function PlayerView({ video, relatedVideos, onVideoSelect, onBack
           </button>
           
           <button 
-            className="flex items-center justify-center gap-1.5 py-2 px-3 rounded-md border border-custom-border bg-surface-elevated hover:bg-surface-3 font-medium text-[12px] text-fg transition-colors cursor-pointer"
+            className="linear-btn-secondary h-9 flex items-center justify-center gap-1.5 px-3 rounded-full font-medium text-[12px] cursor-pointer"
             onClick={handleCopyLink}
           >
             <Copy size={14} trigger="parent" />
@@ -2068,7 +2068,7 @@ export default function PlayerView({ video, relatedVideos, onVideoSelect, onBack
           </button>
 
           <button 
-            className="col-span-2 flex items-center justify-center gap-1.5 py-2 px-3 rounded-md border border-rose-500/25 bg-rose-500/10 hover:bg-rose-500/15 font-medium text-[12px] text-rose-400 transition-colors cursor-pointer"
+            className="col-span-2 h-9 flex items-center justify-center gap-1.5 px-3 rounded-full border border-rose-500/25 bg-rose-500/10 hover:bg-rose-500/15 font-medium text-[12px] text-rose-400 transition-colors cursor-pointer"
             onClick={() => onDeleteVideo && onDeleteVideo(video.id)}
           >
             <Trash size={14} trigger="parent" />

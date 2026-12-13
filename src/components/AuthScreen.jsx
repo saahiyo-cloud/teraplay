@@ -39,7 +39,7 @@ export default function AuthScreen({ onClose, initialIsSignUp = false }) {
       {onClose && (
         <button
           onClick={onClose}
-          className="absolute top-6 left-6 px-3.5 py-2 text-muted hover:text-fg bg-surface hover:bg-surface-elevated border border-custom-border rounded-md text-[13px] font-medium flex items-center gap-2 transition-colors cursor-pointer z-50"
+          className="linear-btn-secondary absolute top-6 left-6 px-3.5 h-8 text-muted hover:text-fg rounded-full text-[12px] font-medium flex items-center gap-1.5 cursor-pointer z-50"
           aria-label="Back to landing page"
         >
           <ArrowLeft size={15} trigger="parent" />
@@ -101,7 +101,7 @@ export default function AuthScreen({ onClose, initialIsSignUp = false }) {
                   placeholder="e.g. Shakir"
                   value={nickname}
                   onChange={(e) => setNickname(e.target.value)}
-                  className="w-full bg-bg border border-custom-border focus:border-hairline-strong focus:ring-2 focus:ring-accent-focus/40 focus:outline-none px-3 py-2 rounded-md text-[14px] text-fg placeholder:text-ink-tertiary transition-all"
+                  className="w-full bg-[#070809] light:bg-bg border border-custom-border shadow-[inset_0_1px_2px_rgba(0,0,0,0.45)] focus:border-hairline-strong focus:ring-2 focus:ring-accent-focus/35 focus:outline-none px-3.5 h-9 rounded-lg text-[13px] text-fg placeholder:text-ink-tertiary transition-[border-color,box-shadow] duration-150"
                   required={isSignUp}
                 />
               </div>
@@ -114,7 +114,7 @@ export default function AuthScreen({ onClose, initialIsSignUp = false }) {
                 placeholder="you@example.com"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="w-full bg-bg border border-custom-border focus:border-hairline-strong focus:ring-2 focus:ring-accent-focus/40 focus:outline-none px-3 py-2 rounded-md text-[14px] text-fg placeholder:text-ink-tertiary transition-all"
+                className="w-full bg-[#070809] light:bg-bg border border-custom-border shadow-[inset_0_1px_2px_rgba(0,0,0,0.45)] focus:border-hairline-strong focus:ring-2 focus:ring-accent-focus/35 focus:outline-none px-3.5 h-9 rounded-lg text-[13px] text-fg placeholder:text-ink-tertiary transition-[border-color,box-shadow] duration-150"
                 required
               />
             </div>
@@ -129,7 +129,7 @@ export default function AuthScreen({ onClose, initialIsSignUp = false }) {
                   placeholder="••••••••••••"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="w-full bg-bg border border-custom-border focus:border-hairline-strong focus:ring-2 focus:ring-accent-focus/40 focus:outline-none px-3 py-2 pr-10 rounded-md text-[14px] text-fg placeholder:text-ink-tertiary transition-all"
+                  className="w-full bg-[#070809] light:bg-bg border border-custom-border shadow-[inset_0_1px_2px_rgba(0,0,0,0.45)] focus:border-hairline-strong focus:ring-2 focus:ring-accent-focus/35 focus:outline-none px-3.5 h-9 pr-10 rounded-lg text-[13px] text-fg placeholder:text-ink-tertiary transition-[border-color,box-shadow] duration-150"
                   required
                 />
                 <button
@@ -145,7 +145,7 @@ export default function AuthScreen({ onClose, initialIsSignUp = false }) {
             <button
               type="submit"
               disabled={loading}
-              className="mt-2 w-full py-2 px-3.5 bg-accent hover:bg-accent-hover text-white font-medium rounded-md text-[14px] transition-colors flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+              className="linear-btn-primary mt-2 w-full h-9 px-4 font-medium rounded-full text-[13px] flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
             >
               {loading ? (
                 <Loader size={16} className="animate-spin" trigger="parent" />

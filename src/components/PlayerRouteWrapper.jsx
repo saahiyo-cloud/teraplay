@@ -64,7 +64,7 @@ export default function PlayerRouteWrapper({ videos = [], discoverVideos = [], h
       <div className="flex flex-col items-center justify-center py-20 text-center text-muted gap-4">
         <p>{shareError || 'No video selected.'}</p>
         <button
-          className="px-5 py-2 bg-accent text-bg rounded-xl font-semibold hover:opacity-90 cursor-pointer"
+          className="linear-btn-inverse px-4 h-9 rounded-full font-medium text-[13px] cursor-pointer"
           onClick={() => navigate('/')}
         >
           Go back Home

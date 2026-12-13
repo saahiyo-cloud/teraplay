@@ -95,7 +95,7 @@ export default function LibraryView({ videos, onVideoSelect, onPreviewImage, onD
         
         <div className="flex flex-col lg:flex-row justify-between items-stretch lg:items-center gap-3 flex-wrap">
           {/* Tabs */}
-          <div className="flex gap-1 bg-surface p-1 rounded-lg border border-custom-border shrink-0 overflow-x-auto scrollbar-none flex-nowrap max-w-full">
+          <div className="flex gap-1 bg-surface p-1 rounded-full border border-custom-border shrink-0 overflow-x-auto scrollbar-none flex-nowrap max-w-full">
             {[
               { id: 'all', label: 'All Videos', count: allCount },
               { id: 'favorites', label: 'Favorites', count: favoritesCount },
@@ -105,18 +105,18 @@ export default function LibraryView({ videos, onVideoSelect, onPreviewImage, onD
               return (
                 <button
                   key={tab.id}
-                  className={`relative px-3 py-1.5 rounded-md font-medium text-[13px] transition-colors cursor-pointer shrink-0 whitespace-nowrap flex items-center gap-2 ${active ? 'text-fg' : 'text-muted hover:text-fg'}`}
+                  className={`relative px-3.5 py-1.5 rounded-full font-medium text-[12px] transition-colors cursor-pointer shrink-0 whitespace-nowrap flex items-center gap-2 ${active ? 'text-fg' : 'text-muted hover:text-fg'}`}
                   onClick={() => setActiveTab(tab.id)}
                 >
                   {active && (
                     <m.span
                       layoutId="library-tab-pill"
                       transition={SPRING_LAYOUT}
-                      className="absolute inset-0 rounded-md bg-surface-elevated border border-custom-border"
+                      className="absolute inset-0 rounded-full bg-surface-elevated border border-custom-border"
                     />
                   )}
                   <span className="relative z-10">{tab.label}</span>
-                  <span className="relative z-10 text-[11px] px-1.5 py-0.5 rounded font-mono bg-bg text-muted">
+                  <span className="relative z-10 text-[11px] px-1.5 py-0.5 rounded-full font-mono bg-bg text-muted">
                     {tab.count}
                   </span>
                 </button>
@@ -126,19 +126,19 @@ export default function LibraryView({ videos, onVideoSelect, onPreviewImage, onD
 
           {/* Search and Sort */}
           <div className="flex gap-2.5 flex-1 lg:max-w-xl">
-            <div className="flex-1 bg-surface border border-custom-border px-3 py-1.5 rounded-md text-fg text-[13px] flex items-center gap-2.5 focus-within:border-hairline-strong focus-within:ring-2 focus-within:ring-accent-focus/40 transition-all">
-              <Search className="text-muted shrink-0 w-4 h-4" trigger="parent" />
+            <div className="flex-1 bg-[#070809] light:bg-bg border border-custom-border px-3.5 py-1 rounded-full text-fg text-[13px] flex items-center gap-2.5 shadow-[inset_0_1px_2px_rgba(0,0,0,0.45)] focus-within:border-hairline-strong focus-within:ring-2 focus-within:ring-accent-focus/35 transition-[border-color,box-shadow] duration-150">
+              <Search className="text-ink-tertiary shrink-0 w-4 h-4" trigger="parent" />
               <input 
                 type="text" 
                 placeholder="Search your library..." 
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full bg-transparent border-none outline-none text-fg py-1 placeholder:text-ink-tertiary text-[13px]"
+                className="w-full bg-transparent border-none outline-none text-fg h-7 placeholder:text-ink-tertiary text-[13px]"
                 aria-label="Search library"
               />
             </div>
             <button 
-              className="flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-md bg-surface border border-custom-border font-medium text-[13px] text-fg hover:bg-surface-elevated hover:border-hairline-strong transition-colors select-none cursor-pointer shrink-0"
+              className="linear-btn-secondary flex items-center justify-center gap-1.5 px-4 h-9 rounded-full font-medium text-[12px] select-none cursor-pointer shrink-0"
               onClick={cycleSort} 
               aria-label="Sort library"
             >
@@ -230,7 +230,7 @@ export default function LibraryView({ videos, onVideoSelect, onPreviewImage, onD
           )}
         </div>
       ) : (
-        <div className="flex-1 flex flex-col items-center justify-center py-24 px-6 text-center border border-dashed border-custom-border rounded-3xl bg-white/[0.01]">
+        <div className="flex-1 flex flex-col items-center justify-center py-24 px-6 text-center border border-dashed border-custom-border rounded-xl bg-surface/40">
           <div className="w-16 h-16 bg-surface-elevated border border-custom-border rounded-full grid place-items-center mb-6 text-muted">
             <Layers size={28} trigger="parent" />
           </div>

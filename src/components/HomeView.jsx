@@ -1,12 +1,14 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Link as LinkIcon, ClipboardPaste, Zap, Play, CircleX, User } from 'kubai-icons-react/duotone';
-import { AnimatePresence } from 'motion/react';
+import { AnimatePresence, m } from 'motion/react';
+import { SPRING_LAYOUT } from '../lib/motion';
 import VideoCard from './VideoCard';
 
 export default function HomeView({ videos, userProfile, onVideoSelect, onFetch, onPreviewImage, onDeleteVideo, onShareVideo, currentUser, settings = { autoFetch: true }, onUpdateSettings }) {
   const [url, setUrl] = useState('');
   const [pasteFeedback, setPasteFeedback] = useState(false);
+  const [activeFilter, setActiveFilter] = useState('all');
   const autoFetch = settings.autoFetch;
   const navigate = useNavigate();
   const autoFetchTimerRef = useRef(null);
@@ -90,11 +92,17 @@ export default function HomeView({ videos, userProfile, onVideoSelect, onFetch, 
     navigate(`/player/${video.id}`);
   };
 
-  const continueWatching = videos
-    .filter(v => v.progress > 0 && v.progress < 100)
-    .sort((a, b) => new Date(b.addedDate) - new Date(a.addedDate))
-    .slice(0, 4);
-  const recentlyAdded = [...videos].sort((a, b) => new Date(b.addedDate) - new Date(a.addedDate));
+  const sortedVideos = [...videos].sort(
+    (a, b) => new Date(b.lastWatched || b.addedDate) - new Date(a.lastWatched || a.addedDate)
+  );
+  const inProgressCount = sortedVideos.filter(v => v.progress > 0 && v.progress < 100).length;
+  const unwatchedCount = sortedVideos.filter(v => !v.progress || v.progress === 0).length;
+
+  const displayedVideos = sortedVideos.filter((v) => {
+    if (activeFilter === 'in_progress') return v.progress > 0 && v.progress < 100;
+    if (activeFilter === 'unwatched') return !v.progress || v.progress === 0;
+    return true;
+  });
 
   return (
     <div className="flex-1 flex flex-col">
@@ -120,15 +128,15 @@ export default function HomeView({ videos, userProfile, onVideoSelect, onFetch, 
         </div>
 
         <form onSubmit={handleFetchSubmit} className="w-full mt-5">
-          <div className="w-full max-w-2xl bg-bg border border-custom-border rounded-lg flex flex-col sm:flex-row items-stretch sm:items-center p-1.5 gap-2 transition-[border-color,box-shadow] duration-150 focus-within:border-hairline-strong focus-within:ring-2 focus-within:ring-accent-focus/40">
-            <div className="flex items-center gap-2 flex-1 min-w-0 px-2.5 py-1">
-              <LinkIcon size={16} className="text-muted shrink-0" />
+          <div className="w-full max-w-2xl bg-[#070809] light:bg-bg border border-custom-border rounded-xl sm:rounded-full flex flex-col sm:flex-row items-stretch sm:items-center p-1.5 sm:pl-4 gap-1.5 shadow-[inset_0_1px_2px_rgba(0,0,0,0.45)] transition-[border-color,box-shadow] duration-150 focus-within:border-hairline-strong focus-within:ring-2 focus-within:ring-accent-focus/35">
+            <div className="flex items-center gap-2.5 flex-1 min-w-0 pl-2 sm:pl-0 pr-1">
+              <LinkIcon size={15} className="text-ink-tertiary shrink-0" />
               <input
                 type="text"
-                placeholder="Paste your TeraBox link here..."
+                placeholder="Paste TeraBox link..."
                 value={url}
                 onChange={(e) => setUrl(e.target.value)}
-                className="flex-1 min-w-0 bg-transparent border-none outline-none text-fg py-1 text-[14px] placeholder:text-ink-tertiary"
+                className="flex-1 min-w-0 bg-transparent border-none outline-none text-fg h-8 text-[13px] placeholder:text-ink-tertiary"
                 aria-label="TeraBox video link"
               />
               {url && (
@@ -143,11 +151,11 @@ export default function HomeView({ videos, userProfile, onVideoSelect, onFetch, 
               )}
               <button
                 type="button"
-                className="flex items-center justify-center gap-1.5 px-2.5 py-1 bg-surface border border-custom-border hover:bg-surface-elevated rounded-md transition-colors text-[12px] font-medium text-fg cursor-pointer shrink-0 select-none"
+                className="linear-btn-secondary h-8 flex items-center justify-center gap-1.5 px-3 rounded-full text-[12px] font-medium text-ink-muted hover:text-fg cursor-pointer shrink-0 select-none"
                 onClick={handlePaste}
                 style={{
-                  background: pasteFeedback ? 'var(--color-accent-muted)' : '',
-                  borderColor: pasteFeedback ? 'var(--color-accent)' : ''
+                  background: pasteFeedback ? 'var(--color-accent-muted)' : undefined,
+                  borderColor: pasteFeedback ? 'var(--color-accent)' : undefined
                 }}
               >
                 <ClipboardPaste size={13} trigger="parent" />
@@ -157,9 +165,9 @@ export default function HomeView({ videos, userProfile, onVideoSelect, onFetch, 
 
             <button
               type="submit"
-              className="w-full sm:w-auto flex items-center justify-center gap-1.5 px-3.5 py-2 bg-accent hover:bg-accent-hover text-white rounded-md font-medium text-[13px] transition-colors cursor-pointer shrink-0"
+              className="linear-btn-primary h-8 w-full sm:w-auto flex items-center justify-center gap-1.5 px-4 rounded-full font-medium text-[12px] tracking-[-0.01em] cursor-pointer shrink-0"
             >
-              <Zap size={14} trigger="parent" />
+              <Zap size={13} trigger="parent" />
               <span>Fetch video</span>
             </button>
           </div>
@@ -207,37 +215,45 @@ export default function HomeView({ videos, userProfile, onVideoSelect, onFetch, 
         </form>
       </header>
 
-      {continueWatching.length > 0 && (
-        <section className="mb-8">
-          <div className="flex justify-between items-center mb-4">
-            <h2 className="text-[18px] font-semibold tracking-[-0.015em] text-fg">Continue Watching</h2>
-          </div>
-
-          <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-5">
-            <AnimatePresence initial={false}>
-              {continueWatching.map(video => (
-                <VideoCard
-                  key={video.id}
-                  video={video}
-                  variant="home"
-                  onSelect={handleCardClick}
-                  onDelete={onDeleteVideo}
-                  onShare={onShareVideo}
-                  onPreview={onPreviewImage}
-                />
-              ))}
-            </AnimatePresence>
-          </div>
-        </section>
-      )}
-
       <section className="mb-10 flex-1 flex flex-col">
-        <div className="flex justify-between items-center mb-4">
-          <h2 className="text-[18px] font-semibold tracking-[-0.015em] text-fg">Recently Added</h2>
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+          <h2 className="text-[18px] font-semibold tracking-[-0.015em] text-fg">Your Videos</h2>
+
+          {sortedVideos.length > 0 && (
+            <div className="flex gap-1 bg-surface p-1 rounded-full border border-custom-border self-start sm:self-auto">
+              {[
+                { id: 'all', label: 'All', count: sortedVideos.length },
+                { id: 'in_progress', label: 'Continue Watching', count: inProgressCount },
+                { id: 'unwatched', label: 'Unwatched', count: unwatchedCount },
+              ].map((tab) => {
+                const isActive = activeFilter === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => setActiveFilter(tab.id)}
+                    className={`relative px-3 py-1 rounded-full text-[12px] font-medium transition-colors cursor-pointer flex items-center gap-1.5 whitespace-nowrap ${
+                      isActive ? 'text-fg' : 'text-muted hover:text-fg'
+                    }`}
+                  >
+                    {isActive && (
+                      <m.span
+                        layoutId="home-video-tab"
+                        transition={SPRING_LAYOUT}
+                        className="absolute inset-0 rounded-full bg-surface-elevated border border-custom-border"
+                      />
+                    )}
+                    <span className="relative z-10">{tab.label}</span>
+                    <span className="relative z-10 text-[10px] font-mono text-ink-tertiary">{tab.count}</span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
         </div>
 
-        {recentlyAdded.length === 0 ? (
-          <div className="flex-1 flex flex-col items-center justify-center p-12 border border-dashed border-custom-border rounded-xl bg-surface/40 text-center gap-3 animate-fade-in select-none">
+        {sortedVideos.length === 0 ? (
+          <div className="flex-1 flex flex-col items-center justify-center p-12 border border-dashed border-custom-border rounded-xl bg-surface/40 text-center gap-3 select-none">
             <div className="w-11 h-11 rounded-lg bg-surface-elevated border border-custom-border grid place-items-center text-accent">
               <Play size={18} className="ml-0.5" trigger="parent" />
             </div>
@@ -248,10 +264,18 @@ export default function HomeView({ videos, userProfile, onVideoSelect, onFetch, 
               </p>
             </div>
           </div>
+        ) : displayedVideos.length === 0 ? (
+          <div className="flex-1 flex flex-col items-center justify-center p-10 border border-dashed border-custom-border rounded-xl bg-surface/30 text-center gap-2 select-none">
+            <p className="text-[13px] text-muted">
+              {activeFilter === 'in_progress'
+                ? 'No videos currently in progress.'
+                : 'No unwatched videos remaining.'}
+            </p>
+          </div>
         ) : (
           <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-5">
             <AnimatePresence initial={false}>
-              {recentlyAdded.map(video => (
+              {displayedVideos.map(video => (
                 <VideoCard
                   key={video.id}
                   video={video}

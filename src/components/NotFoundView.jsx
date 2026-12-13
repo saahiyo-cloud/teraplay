@@ -65,7 +65,7 @@ export default function NotFoundView() {
       <div className="flex flex-wrap items-center justify-center gap-3">
         <button
           onClick={() => navigate('/')}
-          className="flex items-center gap-2 px-4 py-2 rounded-md text-[13px] font-medium bg-accent hover:bg-accent-hover text-white transition-colors cursor-pointer"
+          className="linear-btn-inverse flex items-center gap-2 px-4 h-9 rounded-full text-[13px] font-medium cursor-pointer"
         >
           <Home size={14} trigger="parent" />
           Go home
@@ -73,7 +73,7 @@ export default function NotFoundView() {
 
         <button
           onClick={() => navigate(-1)}
-          className="flex items-center gap-2 px-4 py-2 rounded-md text-[13px] font-medium bg-surface hover:bg-surface-elevated border border-custom-border text-fg transition-colors cursor-pointer"
+          className="linear-btn-secondary flex items-center gap-2 px-4 h-9 rounded-full text-[13px] font-medium cursor-pointer"
         >
           <ArrowLeft size={14} trigger="parent" />
           Go back

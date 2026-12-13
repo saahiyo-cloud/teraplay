@@ -107,7 +107,7 @@ export default function FilesView({ onPreviewImage }) {
         </div>
         <button
           onClick={handleBack}
-          className="flex items-center gap-2 px-4 py-2 bg-surface hover:bg-surface-elevated border border-custom-border text-fg rounded-md text-[13px] font-medium transition-colors cursor-pointer"
+          className="linear-btn-secondary flex items-center gap-2 px-4 h-8 rounded-full text-[12px] font-medium cursor-pointer"
         >
           <ArrowLeft size={14} trigger="parent" />
           <span>Go back</span>
@@ -122,7 +122,7 @@ export default function FilesView({ onPreviewImage }) {
   const title = data.title || 'Shared Folder/Files';
 
   return (
-    <div className="max-w-4xl flex-1 flex flex-col relative pb-10">
+    <div className="max-w-5xl w-full flex-1 flex flex-col relative pb-10">
       <header className="flex flex-col sm:flex-row justify-between items-start sm:items-end gap-4 mb-8 select-none">
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 mb-2">
@@ -208,7 +208,7 @@ export default function FilesView({ onPreviewImage }) {
                         url: file.thumbnails?.url3 || file.thumbnails?.url2 || file.thumbnails?.url1 || file.dlink,
                         title: file.filename
                       })}
-                      className="p-2 rounded-md bg-bg border border-custom-border text-muted hover:text-fg hover:border-hairline-strong transition-colors cursor-pointer"
+                      className="linear-btn-secondary w-8 h-8 rounded-full flex items-center justify-center text-muted hover:text-fg cursor-pointer"
                       title="Preview Image"
                     >
                       <Maximize size={14} trigger="parent" />
@@ -220,7 +220,7 @@ export default function FilesView({ onPreviewImage }) {
                     download={file.filename}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-md bg-accent hover:bg-accent-hover text-white font-medium text-[12px] transition-colors cursor-pointer"
+                    className="linear-btn-primary h-8 flex items-center justify-center gap-1.5 px-3.5 rounded-full font-medium text-[12px] cursor-pointer"
                     title="Download File"
                   >
                     <Download size={14} trigger="parent" />

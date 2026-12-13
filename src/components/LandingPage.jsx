@@ -195,13 +195,13 @@ export default function LandingPage({ onNavigateToAuth }) {
             <Button
               variant="ghost"
               onClick={() => openAuth('signin')}
-              className="text-[13px] font-medium text-muted hover:text-fg hover:bg-surface px-3 py-1.5 h-auto rounded-md transition-colors cursor-pointer"
+              className="text-[13px] font-medium text-muted hover:text-fg hover:bg-surface px-3.5 py-1.5 h-auto rounded-full transition-colors cursor-pointer"
             >
               Sign in
             </Button>
             <Button
               onClick={() => openAuth('signup')}
-              className="px-3.5 py-1.5 h-auto bg-accent hover:bg-accent-hover text-white font-medium rounded-md text-[13px] transition-colors cursor-pointer"
+              className="linear-btn-inverse px-4 py-1.5 h-auto rounded-full font-medium text-[13px] cursor-pointer"
             >
               Get started
             </Button>
@@ -235,14 +235,14 @@ export default function LandingPage({ onNavigateToAuth }) {
             <div className="mt-8 flex flex-wrap items-center gap-3">
               <Button
                 onClick={() => openAuth('signup')}
-                className="px-4 py-2.5 h-auto bg-accent hover:bg-accent-hover text-white font-medium rounded-md text-[14px] transition-colors flex items-center gap-2 cursor-pointer"
+                className="linear-btn-inverse px-5 py-2.5 h-auto font-medium rounded-full text-[14px] flex items-center gap-2 cursor-pointer"
               >
                 <span>Start streaming</span>
                 <ArrowRight size={15} trigger="parent" />
               </Button>
               <a
                 href="#how-it-works"
-                className="px-4 py-2.5 bg-surface hover:bg-surface-elevated border border-custom-border text-fg font-medium rounded-md text-[14px] transition-colors"
+                className="linear-btn-secondary px-5 py-2.5 font-medium rounded-full text-[14px]"
               >
                 How it works
               </a>
@@ -553,7 +553,7 @@ export default function LandingPage({ onNavigateToAuth }) {
 
               <button
                 onClick={() => openAuth('signup')}
-                className="mt-6 w-full py-2.5 px-4 bg-accent hover:bg-accent-hover text-white font-medium rounded-md text-[14px] transition-colors cursor-pointer"
+                className="linear-btn-inverse mt-6 w-full py-2.5 px-4 font-medium rounded-full text-[14px] cursor-pointer"
               >
                 Create free account
               </button>
@@ -606,7 +606,7 @@ export default function LandingPage({ onNavigateToAuth }) {
             <div className="flex items-center gap-3 shrink-0">
               <button
                 onClick={() => openAuth('signup')}
-                className="px-4 py-2.5 bg-accent hover:bg-accent-hover text-white font-medium rounded-md text-[14px] transition-colors flex items-center gap-2 cursor-pointer"
+                className="linear-btn-inverse px-5 py-2.5 font-medium rounded-full text-[14px] flex items-center gap-2 cursor-pointer"
               >
                 <span>Get started</span>
                 <ArrowRight size={15} trigger="parent" />

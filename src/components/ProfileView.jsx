@@ -137,7 +137,7 @@ export default function ProfileView({ videos = [], history = [], currentUser, us
   const favoriteVideosCount = videos.filter(v => v.favorite).length;
 
   return (
-    <div className="max-w-4xl">
+    <div className="max-w-5xl w-full">
       <header className="mb-8 select-none">
         <h1 className="text-2xl sm:text-[28px] font-semibold tracking-[-0.02em] text-fg">My Profile</h1>
         <p className="text-muted text-[13px] mt-1">Manage your account credentials and monitor streaming metrics.</p>
@@ -226,7 +226,7 @@ export default function ProfileView({ videos = [], history = [], currentUser, us
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="flex flex-col gap-1.5">
                   <label htmlFor="nickname" className="text-[12px] font-medium text-ink-muted select-none">Nickname</label>
-                  <div className="bg-bg border border-custom-border px-3 py-2 rounded-md text-fg text-[13px] flex items-center gap-2.5 focus-within:border-hairline-strong focus-within:ring-2 focus-within:ring-accent-focus/40 transition-all">
+                  <div className="bg-[#070809] light:bg-bg border border-custom-border shadow-[inset_0_1px_2px_rgba(0,0,0,0.45)] px-3.5 h-9 rounded-lg text-fg text-[13px] flex items-center gap-2.5 focus-within:border-hairline-strong focus-within:ring-2 focus-within:ring-accent-focus/35 transition-[border-color,box-shadow] duration-150">
                     <User size={15} className="text-muted shrink-0" trigger="parent" />
                     <input 
                       type="text" 
@@ -241,7 +241,7 @@ export default function ProfileView({ videos = [], history = [], currentUser, us
                 
                 <div className="flex flex-col gap-1.5 opacity-60">
                   <label htmlFor="email" className="text-[12px] font-medium text-ink-muted select-none">Email Address</label>
-                  <div className="bg-bg border border-custom-border px-3 py-2 rounded-md text-muted text-[13px] flex items-center gap-2.5 select-none">
+                  <div className="bg-[#070809] light:bg-bg border border-custom-border shadow-[inset_0_1px_2px_rgba(0,0,0,0.45)] px-3.5 h-9 rounded-lg text-muted text-[13px] flex items-center gap-2.5 select-none">
                     <Mail size={15} className="shrink-0" trigger="parent" />
                     <input 
                       type="email" 
@@ -273,7 +273,7 @@ export default function ProfileView({ videos = [], history = [], currentUser, us
               <div className="flex items-center gap-3 mt-1">
                 <button 
                   type="submit" 
-                  className="flex items-center justify-center gap-2 px-4 py-2 bg-accent hover:bg-accent-hover text-white rounded-md font-medium transition-colors cursor-pointer text-[13px]"
+                  className="linear-btn-primary h-8 flex items-center justify-center gap-1.5 px-4 rounded-full font-medium cursor-pointer text-[12px]"
                 >
                   {saveFeedback ? <CircleCheck size={15} trigger="parent" /> : null}
                   <span>{saveFeedback ? 'Saved' : 'Save changes'}</span>
@@ -399,7 +399,7 @@ export default function ProfileView({ videos = [], history = [], currentUser, us
             <button 
               type="button"
               onClick={() => setShowAvatarModal(false)}
-              className="w-full py-2 bg-surface-elevated hover:bg-surface-3 border border-custom-border text-fg font-medium rounded-md text-[13px] transition-colors cursor-pointer"
+              className="linear-btn-secondary w-full h-8 font-medium rounded-full text-[12px] cursor-pointer"
             >
               Cancel
             </button>

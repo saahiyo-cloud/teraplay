@@ -356,7 +356,7 @@ function AppShell() {
             </Link>
             <button
               onClick={() => navigate('/auth')}
-              className="px-4 py-2 bg-accent text-bg rounded-xl text-xs font-bold hover:opacity-90 cursor-pointer"
+              className="linear-btn-inverse px-4 h-9 rounded-full text-[13px] font-medium cursor-pointer"
             >
               Sign In
             </button>
@@ -547,7 +547,7 @@ function AppShell() {
             </div>
             <button
               onClick={() => setFetchError(null)}
-              className="w-full py-2 px-3.5 bg-surface-elevated hover:bg-surface-3 border border-custom-border text-fg font-medium rounded-md text-[13px] transition-colors cursor-pointer"
+              className="linear-btn-secondary w-full h-9 px-4 font-medium rounded-full text-[13px] cursor-pointer"
             >
               Dismiss
             </button>
@@ -591,7 +591,7 @@ function AppShell() {
             <img
               src={previewImage.url}
               alt={previewImage.title}
-              className="max-w-full max-h-[75vh] object-contain rounded-2xl border border-white/10 shadow-2xl"
+              className="max-w-full max-h-[75vh] object-contain rounded-xl border border-custom-border"
             />
             <p className="text-white/90 text-sm font-semibold text-center px-4 line-clamp-2 select-text max-w-2xl">{previewImage.title}</p>
           </div>

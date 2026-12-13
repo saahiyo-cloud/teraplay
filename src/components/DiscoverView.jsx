@@ -165,20 +165,20 @@ export default function DiscoverView({ videos = [], discoverVideos = [], onVideo
       <section className="mb-8 flex flex-col gap-4 min-w-0">
         {/* Search and Sort Row */}
         <div className="flex items-center gap-3 min-w-0">
-          <div className="flex-1 min-w-0 bg-surface border border-custom-border px-3 py-1.5 rounded-md text-fg text-[14px] flex items-center gap-2.5 focus-within:border-hairline-strong focus-within:ring-2 focus-within:ring-accent-focus/40 transition-all">
-            <Search className="text-muted shrink-0 w-4 h-4" trigger="parent" />
+          <div className="flex-1 min-w-0 bg-[#070809] light:bg-bg border border-custom-border px-3.5 py-1 rounded-full text-fg text-[13px] flex items-center gap-2.5 shadow-[inset_0_1px_2px_rgba(0,0,0,0.45)] focus-within:border-hairline-strong focus-within:ring-2 focus-within:ring-accent-focus/35 transition-[border-color,box-shadow] duration-150">
+            <Search className="text-ink-tertiary shrink-0 w-4 h-4" trigger="parent" />
             <input 
               type="text" 
               placeholder="Search by title or creator..." 
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full bg-transparent border-none outline-none text-fg py-1 placeholder:text-ink-tertiary text-[13px]"
+              className="w-full bg-transparent border-none outline-none text-fg h-7 placeholder:text-ink-tertiary text-[13px]"
               aria-label="Search discover videos"
             />
           </div>
           
           <button 
-            className="flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-md bg-surface border border-custom-border font-medium text-[13px] text-fg hover:bg-surface-elevated hover:border-hairline-strong transition-colors select-none cursor-pointer shrink-0"
+            className="linear-btn-secondary flex items-center justify-center gap-1.5 px-4 h-9 rounded-full font-medium text-[12px] select-none cursor-pointer shrink-0"
             onClick={cycleSort} 
             aria-label="Sort discover videos"
           >
@@ -199,7 +199,7 @@ export default function DiscoverView({ videos = [], discoverVideos = [], onVideo
                 <button
                   key={creator.uid}
                   onClick={() => setSelectedCreator(creator.uid)}
-                  className={`flex items-center gap-2.5 px-3 py-1.5 rounded-lg border snap-start cursor-pointer transition-colors whitespace-nowrap text-left shrink-0 ${isSelected ? 'bg-surface-elevated border-hairline-strong text-fg' : 'bg-surface border-custom-border text-muted hover:border-hairline-strong hover:text-fg'}`}
+                  className={`flex items-center gap-2.5 px-3 py-1.5 rounded-full border snap-start cursor-pointer transition-colors whitespace-nowrap text-left shrink-0 ${isSelected ? 'bg-surface-elevated border-hairline-strong text-fg' : 'bg-surface border-custom-border text-muted hover:border-hairline-strong hover:text-fg'}`}
                 >
                   {creator.avatar ? (
                     <img src={creator.avatar} alt="" className="w-5 h-5 rounded-full object-cover shrink-0" />
@@ -261,7 +261,7 @@ export default function DiscoverView({ videos = [], discoverVideos = [], onVideo
           </AnimatePresence>
         </div>
       ) : (
-        <div className="flex-1 flex flex-col items-center justify-center py-20 border border-dashed border-custom-border rounded-3xl bg-surface/50 text-center gap-4 animate-fade-in select-none">
+        <div className="flex-1 flex flex-col items-center justify-center py-20 border border-dashed border-custom-border rounded-xl bg-surface/40 text-center gap-4 select-none">
           <div className="w-16 h-16 rounded-full bg-accent/10 border border-accent/20 grid place-items-center text-accent">
             <Compass size={24} className="animate-pulse" trigger="parent" />
           </div>

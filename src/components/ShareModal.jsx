@@ -130,25 +130,25 @@ export default function ShareModal({ isOpen, onClose, video }) {
         {/* Copy Link Section */}
         <div className="flex flex-col gap-2">
           <label className="text-[11px] font-medium uppercase tracking-[0.4px] text-ink-tertiary select-none">Copy Link</label>
-          <div className={`flex items-center gap-2 bg-bg border border-custom-border rounded-md p-1 pl-3 focus-within:border-hairline-strong transition-colors ${!shareReady ? 'opacity-70' : ''}`}>
+          <div className={`flex items-center gap-2 bg-[#070809] light:bg-bg border border-custom-border shadow-[inset_0_1px_2px_rgba(0,0,0,0.45)] rounded-full p-1 pl-3.5 focus-within:border-hairline-strong transition-colors ${!shareReady ? 'opacity-70' : ''}`}>
             <input
               ref={inputRef}
               type="text"
               value={isRegistering ? 'Preparing share link...' : shareUrl}
               readOnly
               disabled={!shareReady}
-              className="flex-1 bg-transparent border-none outline-none text-[13px] text-fg font-mono truncate select-all disabled:cursor-wait"
+              className="flex-1 bg-transparent border-none outline-none text-[12px] text-fg font-mono truncate select-all disabled:cursor-wait"
               onClick={(e) => shareReady && e.target.select()}
             />
             <Button
               onClick={handleCopy}
               disabled={!shareReady}
-              className={`shrink-0 px-3.5 py-2 h-auto rounded-md font-medium text-[12px] transition-colors flex items-center gap-1.5 ${
+              className={`shrink-0 px-3.5 h-8 rounded-full font-medium text-[12px] transition-colors flex items-center gap-1.5 ${
                 !shareReady
                   ? 'bg-surface-elevated text-muted cursor-not-allowed'
                   : copied
                   ? 'bg-semantic-success text-white cursor-pointer'
-                  : 'bg-accent hover:bg-accent-hover text-white cursor-pointer'
+                  : 'linear-btn-primary cursor-pointer'
               }`}
             >
               {copied ? <CircleCheck size={13} trigger="parent" /> : <Copy size={13} trigger="parent" />}
@@ -173,7 +173,7 @@ export default function ShareModal({ isOpen, onClose, video }) {
                 title={shareReady ? `Share on ${platform.name}` : 'Preparing share link...'}
               >
                 <div
-                  className="w-12 h-12 rounded-xl grid place-items-center text-white transition-transform duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] hover-scale-subtle group-active:scale-95"
+                  className="w-11 h-11 rounded-lg grid place-items-center text-white transition-transform duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] hover-scale-subtle group-active:scale-95"
                   style={{
                     backgroundColor: platform.color,
                     boxShadow: `0 4px 14px ${platform.color}40`,
