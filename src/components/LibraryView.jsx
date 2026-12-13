@@ -9,18 +9,15 @@ import LoadMore from './LoadMore';
 export default function LibraryView({ videos, onVideoSelect, onPreviewImage, onDeleteVideo, onShareVideo }) {
   const [searchQuery, setSearchQuery] = useState('');
   const [sortKey, setSortKey] = useState('date');
-  const [selectedCategory, setSelectedCategory] = useState('All');
   const [visibleCount, setVisibleCount] = useState(16);
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
-
-  const categories = ['All', 'General', 'Cinema', 'Lo-Fi', 'Animation', 'Nature', 'Tech', 'Tutorials'];
 
   const activeTab = searchParams.get('tab') || 'all';
 
   useEffect(() => {
     setVisibleCount(16);
-  }, [searchQuery, activeTab, selectedCategory, sortKey]);
+  }, [searchQuery, activeTab, sortKey]);
   const setActiveTab = (tab) => {
     setSearchParams({ tab });
   };
@@ -38,12 +35,6 @@ export default function LibraryView({ videos, onVideoSelect, onPreviewImage, onD
       v.title.toLowerCase().includes(query) || 
       (v.description && v.description.toLowerCase().includes(query))
     );
-  }
-
-  const filteredBeforeCategory = [...filtered];
-
-  if (selectedCategory !== 'All') {
-    filtered = filtered.filter(v => (v.category || 'General') === selectedCategory);
   }
 
   filtered.sort((a, b) => {
@@ -155,32 +146,6 @@ export default function LibraryView({ videos, onVideoSelect, onPreviewImage, onD
           </div>
         </div>
 
-        {/* Category Pill Tabs */}
-        <div className="flex gap-1.5 overflow-x-auto scrollbar-none flex-nowrap pt-3 border-t border-custom-border">
-          {categories.map(cat => {
-            const isSelected = selectedCategory === cat;
-            const count = cat === 'All' ? filteredBeforeCategory.length : filteredBeforeCategory.filter(v => (v.category || 'General') === cat).length;
-            return (
-              <button
-                key={cat}
-                onClick={() => setSelectedCategory(cat)}
-                className={`relative px-3 py-1.5 rounded-full font-medium text-[12px] transition-colors cursor-pointer shrink-0 whitespace-nowrap select-none flex items-center gap-1.5 ${isSelected ? 'text-fg' : 'text-muted hover:text-fg'}`}
-              >
-                {isSelected && (
-                  <m.span
-                    layoutId="library-category-pill"
-                    transition={SPRING_LAYOUT}
-                    className="absolute inset-0 rounded-full bg-surface-elevated border border-hairline-strong"
-                  />
-                )}
-                <span className="relative z-10">{cat}</span>
-                <span className="relative z-10 text-[11px] font-mono text-ink-tertiary">
-                  {count}
-                </span>
-              </button>
-            );
-          })}
-        </div>
       </header>
 
       {libraryVideos.length > 0 || libraryOtherFiles.length > 0 ? (

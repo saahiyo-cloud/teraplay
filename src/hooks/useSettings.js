@@ -3,7 +3,7 @@ import { api } from '../lib/api';
 import { ACCENT_COLORS } from '../lib/accentColors';
 
 const DEFAULT_SETTINGS = {
-  autoplay: true,
+  autoplay: false,
   rememberProgress: true,
   resolution: 'auto',
   accentColor: 'mono',
@@ -14,7 +14,7 @@ const DEFAULT_SETTINGS = {
 };
 
 function loadLocalSettings() {
-  const autoplay = localStorage.getItem('teraplay_autoplay') !== 'false';
+  const autoplay = localStorage.getItem('teraplay_autoplay') === 'true';
   const rememberProgress = localStorage.getItem('teraplay_remember_progress') !== 'false';
   const resolution = localStorage.getItem('teraplay_resolution') || 'auto';
   const autoFetch = localStorage.getItem('teraplay_autofetch') !== 'false';
@@ -60,7 +60,7 @@ export function useSettings(currentUser) {
         if (cancelled) return;
         if (data) {
           setSettings({
-            autoplay: data.autoplay !== undefined ? data.autoplay : true,
+            autoplay: data.autoplay === true,
             rememberProgress: data.rememberProgress !== undefined ? data.rememberProgress : true,
             resolution: data.resolution || 'auto',
             accentColor: data.accentColor || 'mono',

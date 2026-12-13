@@ -230,9 +230,6 @@ export default function VideoCard({
                   <span className="text-muted truncate font-medium">{video.uploader.username}</span>
                 </>
               )}
-              <span className="hidden sm:inline-flex px-1.5 py-0.5 rounded bg-accent/10 border border-accent/25 text-[8px] font-bold text-accent uppercase tracking-wider shrink-0">
-                {video.category || 'General'}
-              </span>
             </div>
             
             <div className="flex items-center gap-1 text-muted font-mono font-medium shrink-0">
@@ -252,13 +249,7 @@ export default function VideoCard({
         ) : (
           <div className="flex justify-between items-center gap-2 text-[10px] sm:text-xs text-muted mt-auto font-medium">
             <span className="font-mono shrink-0">{video.size}</span>
-            <div className="flex items-center gap-1.5 min-w-0 shrink-0">
-              <span className="hidden sm:inline-flex px-1.5 py-0.5 rounded bg-accent/10 border border-accent/25 text-[8px] font-bold text-accent uppercase tracking-wider">
-                {video.category || 'General'}
-              </span>
-              <span className="hidden sm:inline">•</span>
-              <span className="truncate">{formatRelativeTime(video.lastWatched || video.addedDate, video.relativeTime || 'Library')}</span>
-            </div>
+            <span className="truncate">{formatRelativeTime(video.lastWatched || video.addedDate, video.relativeTime || 'Library')}</span>
           </div>
         )}
       </div>

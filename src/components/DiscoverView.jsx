@@ -6,7 +6,7 @@ import { useNavigate } from 'react-router-dom';
 import { Compass, Search, Filter, CircleCheck } from 'kubai-icons-react/duotone';
 import { m, AnimatePresence } from 'motion/react';
 import { SPRING_LAYOUT } from '../lib/motion';
-export default function DiscoverView({ videos = [], discoverVideos = [], onVideoSelect, onPreviewImage, onShareVideo, onImportVideo, dbCategories = [], topCreators = [] }) {
+export default function DiscoverView({ videos = [], discoverVideos = [], onVideoSelect, onPreviewImage, onShareVideo, onImportVideo, topCreators = [] }) {
   const navigate = useNavigate();
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('All');
@@ -42,11 +42,8 @@ export default function DiscoverView({ videos = [], discoverVideos = [], onVideo
     return list;
   }, [topCreators]);
 
-  // Filter categories: static dynamic filters + DB categories
-  const categories = React.useMemo(() => {
-    const base = ['All', 'Trending', 'Popular', 'Recent'];
-    return [...base, ...dbCategories];
-  }, [dbCategories]);
+  // Feed filter tabs
+  const categories = ['All', 'Trending', 'Popular', 'Recent'];
 
   // Handle toast notifications
   const triggerToast = (message) => {
@@ -88,11 +85,6 @@ export default function DiscoverView({ videos = [], discoverVideos = [], onVideo
       (v.description && v.description.toLowerCase().includes(query)) ||
       (v.uploader && v.uploader.username.toLowerCase().includes(query))
     );
-  }
-
-  // Apply category filter
-  if (selectedCategory !== 'All' && selectedCategory !== 'Trending' && selectedCategory !== 'Popular' && selectedCategory !== 'Recent') {
-    filtered = filtered.filter(v => v.category === selectedCategory);
   }
 
   // Apply creator filter

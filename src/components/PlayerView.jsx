@@ -324,9 +324,7 @@ export default function PlayerView({ video, relatedVideos, onVideoSelect, onBack
 
   // Shortcuts overlay
   const [showShortcuts, setShowShortcuts] = useState(false);
-
-  // Category dropdown state
-  const [showCategoryDropdown, setShowCategoryDropdown] = useState(false);
+  const [endedSuggestion, setEndedSuggestion] = useState(null);
 
   // Ping
   const [ping, setPing] = useState(null);
@@ -434,6 +432,7 @@ export default function PlayerView({ video, relatedVideos, onVideoSelect, onBack
     pendingSeekRef.current = 0;
     mediaRecoveriesRef.current = 0;
     wantAutoplayRef.current = true;
+    setEndedSuggestion(null);
   }, [video.id]);
 
   const applyPendingSeek = useCallback(() => {
@@ -1048,6 +1047,7 @@ export default function PlayerView({ video, relatedVideos, onVideoSelect, onBack
       saveProgress(videoRef.current.currentTime, videoRef.current.duration);
     } else {
       wantAutoplayRef.current = true;
+      setEndedSuggestion(null);
       videoRef.current.play()
         .then(() => setIsPlaying(true))
         .catch(() => setIsPlaying(false));
@@ -1056,23 +1056,22 @@ export default function PlayerView({ video, relatedVideos, onVideoSelect, onBack
     resetControlsTimer();
   };
 
-  // ── Autoplay: advance to the next video when the current one ends ──
+  // ── Suggest next video when the current one ends (no forced autoplay) ──
   const handleEnded = () => {
     setIsPlaying(false);
+    setShowControls(true);
     // Clear saved progress — video finished
     saveProgress(0, duration);
 
-    const autoplay = settings.autoplay;
-    if (!autoplay || !relatedVideos || relatedVideos.length === 0) return;
+    if (!relatedVideos || relatedVideos.length === 0) return;
 
     // Find the next playable video after the current one
     const currentIdx = relatedVideos.findIndex(v => v.id === video.id);
     const after = relatedVideos.slice(currentIdx + 1);
     const nextVideo = after.find(v => !v.is_directory) || relatedVideos.find(v => !v.is_directory && v.id !== video.id);
 
-    if (nextVideo && onVideoSelect) {
-      onVideoSelect(nextVideo);
-      navigate(`/player/${nextVideo.id}`);
+    if (nextVideo) {
+      setEndedSuggestion(nextVideo);
     }
   };
 
@@ -1690,6 +1689,79 @@ export default function PlayerView({ video, relatedVideos, onVideoSelect, onBack
           </div>
         )}
 
+        {/* Ended "Up Next" suggestion overlay */}
+        <AnimatePresence>
+          {endedSuggestion && !isPlaying && (
+            <m.div
+              initial={{ opacity: 0, scale: 0.96 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.96 }}
+              transition={{ duration: DURATION.fast, ease: EASE_OUT }}
+              onClick={(e) => e.stopPropagation()}
+              className="absolute inset-0 z-30 flex items-center justify-center bg-black/65 backdrop-blur-sm p-3"
+            >
+              <div className="w-full max-w-[340px] rounded-xl bg-[#101216]/95 border border-white/10 p-3.5 sm:p-4 shadow-2xl flex flex-col gap-3">
+                <div className="flex items-center justify-between">
+                  <span className="text-[10px] font-medium uppercase tracking-[0.5px] text-white/60">Up Next</span>
+                  <button
+                    onClick={() => setEndedSuggestion(null)}
+                    className="text-[11px] text-white/50 hover:text-white transition-colors cursor-pointer"
+                    aria-label="Dismiss suggestion"
+                  >
+                    Dismiss
+                  </button>
+                </div>
+
+                <div
+                  className="flex items-center gap-3 cursor-pointer group"
+                  onClick={() => handleRelatedClick(endedSuggestion)}
+                >
+                  <div className="w-20 sm:w-24 aspect-video rounded-md overflow-hidden bg-white/5 border border-white/10 shrink-0">
+                    {endedSuggestion.thumbnail && (
+                      <img
+                        src={endedSuggestion.thumbnail}
+                        alt={endedSuggestion.title}
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-200"
+                      />
+                    )}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="text-[13px] font-medium text-white line-clamp-2 leading-snug group-hover:text-accent transition-colors">
+                      {endedSuggestion.title}
+                    </div>
+                    <div className="text-[11px] font-mono text-white/55 mt-1">
+                      {[endedSuggestion.size, endedSuggestion.duration].filter(Boolean).join(' • ')}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2 pt-0.5">
+                  <button
+                    onClick={() => handleRelatedClick(endedSuggestion)}
+                    className="linear-btn-primary flex-1 h-8 px-3.5 rounded-full text-[12px] font-medium flex items-center justify-center gap-1.5 cursor-pointer"
+                  >
+                    <Play size={13} trigger="parent" />
+                    <span>Play Next</span>
+                  </button>
+                  <button
+                    onClick={() => {
+                      setEndedSuggestion(null);
+                      if (videoRef.current) {
+                        videoRef.current.currentTime = 0;
+                        videoRef.current.play().then(() => setIsPlaying(true)).catch(() => {});
+                      }
+                    }}
+                    className="linear-btn-secondary h-8 px-3 rounded-full text-[12px] font-medium flex items-center justify-center gap-1.5 cursor-pointer !border-white/15 !text-white/90 !bg-white/5 hover:!bg-white/10"
+                  >
+                    <RotateCcw size={13} trigger="parent" />
+                    <span>Replay</span>
+                  </button>
+                </div>
+              </div>
+            </m.div>
+          )}
+        </AnimatePresence>
+
         {/* buffering loader overlay */}
         {isBuffering && (
           <div className="absolute inset-0 bg-black/85 backdrop-blur-sm z-30 flex flex-col items-center justify-center gap-4 animate-fade-in text-center">
@@ -1802,19 +1874,19 @@ export default function PlayerView({ video, relatedVideos, onVideoSelect, onBack
             )}
           </div>
  
-          <div className="flex justify-between items-center w-full px-1">
-            <div className="flex items-center gap-3.5 md:gap-6">
-              <button onClick={() => skip(-10)} className="text-white hover:text-accent hover:scale-110 active:scale-95 transition-all cursor-pointer" aria-label="Rewind 10s">
+          <div className="flex justify-between items-center w-full px-0.5 sm:px-1 gap-2">
+            <div className="flex items-center gap-2.5 sm:gap-5 min-w-0">
+              <button onClick={() => skip(-10)} className="text-white hover:text-accent hover:scale-110 active:scale-95 transition-all cursor-pointer shrink-0" aria-label="Rewind 10s">
                 <RotateCcw size={18} className="md:w-5 md:h-5" trigger="parent" />
               </button>
-              <button onClick={handlePlayPause} className="text-white hover:text-accent hover:scale-110 active:scale-95 transition-all cursor-pointer" aria-label={isPlaying ? 'Pause' : 'Play'}>
-                {isPlaying ? <Pause size={22} className="md:w-6 md:h-6" trigger="parent" /> : <Play size={22} className="md:w-6 md:h-6" trigger="parent" />}
+              <button onClick={handlePlayPause} className="text-white hover:text-accent hover:scale-110 active:scale-95 transition-all cursor-pointer shrink-0" aria-label={isPlaying ? 'Pause' : 'Play'}>
+                {isPlaying ? <Pause size={21} className="md:w-6 md:h-6" trigger="parent" /> : <Play size={21} className="md:w-6 md:h-6" trigger="parent" />}
               </button>
-              <button onClick={() => skip(10)} className="text-white hover:text-accent hover:scale-110 active:scale-95 transition-all cursor-pointer" aria-label="Forward 10s">
+              <button onClick={() => skip(10)} className="text-white hover:text-accent hover:scale-110 active:scale-95 transition-all cursor-pointer shrink-0" aria-label="Forward 10s">
                 <SkipForward size={18} className="md:w-5 md:h-5" trigger="parent" />
               </button>
               
-              <div className="text-xs md:text-sm font-mono text-white/95 whitespace-nowrap">
+              <div className="text-[11px] sm:text-sm font-mono text-white/95 whitespace-nowrap">
                 {formatTime(currentTime)} <span className="opacity-40">/</span> {formatTime(duration)}
               </div>
 
@@ -1861,7 +1933,7 @@ export default function PlayerView({ video, relatedVideos, onVideoSelect, onBack
               </div>
             </div>
  
-            <div className="flex items-center gap-4 md:gap-6 relative">
+            <div className="flex items-center gap-2.5 sm:gap-5 relative shrink-0">
               {/* Ping latency status badge (hidden on mobile/small viewports) */}
               {ping !== null && (
                 <div className="hidden sm:flex items-center gap-1.5 text-[10px] font-mono font-bold select-none cursor-help whitespace-nowrap" title="Latency to stream bridge API server">
@@ -1882,12 +1954,12 @@ export default function PlayerView({ video, relatedVideos, onVideoSelect, onBack
                   <>
                     <button 
                       onClick={() => setShowQualityMenu(!showQualityMenu)} 
-                      className="text-white hover:text-accent text-[11px] font-mono font-semibold px-2 py-0.5 rounded bg-white/10 hover:bg-white/20 select-none cursor-pointer"
+                      className="text-white hover:text-accent text-[11px] font-mono font-semibold px-2 py-0.5 rounded bg-white/10 hover:bg-white/20 select-none cursor-pointer whitespace-nowrap shrink-0"
                       aria-label="Quality selection"
                     >
-                      {currentResolution === 'Auto' 
-                        ? `Auto${activeResolution ? ` (${activeResolution.split(' ')[0]})` : ''}` 
-                        : currentResolution.split(' ')[0]}
+                      {currentResolution === 'Auto' ? (
+                        <>Auto{activeResolution ? <span className="hidden sm:inline"> ({activeResolution.split(' ')[0]})</span> : null}</>
+                      ) : currentResolution.split(' ')[0]}
                     </button>
                     <AnimatePresence>
                       {showQualityMenu && (
@@ -1957,7 +2029,7 @@ export default function PlayerView({ video, relatedVideos, onVideoSelect, onBack
               </button>
 
               {/* Fullscreen toggle */}
-              <button onClick={toggleFullscreen} className="text-white hover:text-accent hover:scale-110 active:scale-95 transition-all cursor-pointer" aria-label={isFullscreen ? 'Exit fullscreen' : 'Fullscreen'}>
+              <button onClick={toggleFullscreen} className="text-white hover:text-accent hover:scale-110 active:scale-95 transition-all cursor-pointer shrink-0" aria-label={isFullscreen ? 'Exit fullscreen' : 'Fullscreen'}>
                 {isFullscreen ? <Minimize size={20} trigger="parent" /> : <Maximize size={20} trigger="parent" />}
               </button>
             </div>
@@ -1966,122 +2038,73 @@ export default function PlayerView({ video, relatedVideos, onVideoSelect, onBack
       </section>
 
       {/* Details Side Panel */}
-      <aside className="p-5 sm:p-6 lg:border-l border-t lg:border-t-0 border-custom-border bg-surface lg:overflow-y-auto flex flex-col gap-5 h-auto lg:h-full">
+      <aside className="p-4 sm:p-6 lg:border-l border-t lg:border-t-0 border-custom-border bg-surface lg:overflow-y-auto flex flex-col gap-4 sm:gap-5 h-auto lg:h-full">
         <div>
-          <h1 className="text-[19px] font-semibold leading-snug tracking-[-0.015em] text-fg mb-3 break-words break-all">{video.title}</h1>
+          <h1 className="text-[17px] sm:text-[19px] font-semibold leading-snug tracking-[-0.015em] text-fg mb-2.5 sm:mb-3 break-words break-all">{video.title}</h1>
           <div className="flex gap-2 flex-wrap animate-fade-in">
             <span className="text-[11px] font-bold text-muted bg-surface-elevated border border-custom-border rounded-lg px-2.5 py-1 tracking-wider uppercase">
               {activeResolution ? activeResolution.toUpperCase() : '�'}
             </span>
             <span className="text-[11px] font-bold text-muted bg-surface-elevated border border-custom-border rounded-lg px-2.5 py-1 tracking-wider uppercase">{video.size}</span>
-            {isHlsActive ? (
-              <span className="text-[11px] font-bold text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 rounded-lg px-2.5 py-1 tracking-wider uppercase">⚡ HLS Stream</span>
-            ) : (
-              <span className="text-[11px] font-bold text-amber-400 bg-amber-500/10 border border-amber-500/20 rounded-lg px-2.5 py-1 tracking-wider uppercase">
-                {mpegTsUrl ? '🔗 MPEG-TS Fallback' : (directFirst ? '🎬 Original MP4' : `🔗 Direct Link ${isUsingFallback ? '(Fallback)' : ''}`)}
-              </span>
-            )}
           </div>
-
-          {/* Interactive Category Selector with Dropdown */}
-          <div className="mt-4 flex flex-col gap-1.5 relative w-fit">
-            <div className="text-[10px] font-medium text-ink-tertiary uppercase tracking-[0.4px]">Category</div>
-            <button 
-              onClick={() => setShowCategoryDropdown(!showCategoryDropdown)}
-              className="linear-btn-secondary w-fit flex items-center justify-between gap-4 px-3.5 h-8 rounded-full text-[12px] font-medium cursor-pointer text-left"
-            >
-              <span className="flex items-center gap-2">
-                <span className="w-1.5 h-1.5 rounded-full bg-accent"></span>
-                <span>{video.category || 'General'}</span>
-              </span>
-              <span className="text-accent text-[11px]">Edit</span>
-            </button>
-            <AnimatePresence>
-              {showCategoryDropdown && (
-                <m.div
-                  initial={{ opacity: 0, scale: 0.96 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  exit={{ opacity: 0, scale: 0.96 }}
-                  transition={{ duration: 0.15, ease: [0.23, 1, 0.32, 1] }}
-                  className="origin-top-left absolute top-full left-0 mt-1.5 bg-surface-elevated border border-custom-border rounded-lg z-[100] p-1 flex flex-col gap-0.5 max-h-48 overflow-y-auto min-w-[150px]"
-                >
-                  {['General', 'Cinema', 'Lo-Fi', 'Animation', 'Nature', 'Tech', 'Tutorials'].map(cat => (
-                    <button
-                      key={cat}
-                      onClick={() => {
-                        if (onUpdateVideo) {
-                          onUpdateVideo({ ...video, category: cat });
-                        }
-                        setShowCategoryDropdown(false);
-                        showToast(`Category updated to ${cat}`, 'success');
-                      }}
-                      className={`w-full px-2.5 py-1.5 text-left rounded text-[12px] font-medium transition-colors hover:bg-surface-3 cursor-pointer flex items-center justify-between ${video.category === cat || (!video.category && cat === 'General') ? 'text-accent bg-accent-muted' : 'text-fg'}`}
-                    >
-                      <span>{cat}</span>
-                      {(video.category === cat || (!video.category && cat === 'General')) && <CircleCheck size={12} trigger="parent" />}
-                    </button>
-                  ))}
-                </m.div>
-              )}
-            </AnimatePresence>
-          </div>
-
         </div>
 
-        <div className="grid grid-cols-2 gap-2.5 shrink-0">
+        <div className="flex items-center gap-2 flex-wrap sm:grid sm:grid-cols-2 sm:gap-2.5 shrink-0">
           <a 
             href={video.downloadUrl || video.videoUrl || ''}
             download={video.title + ".mp4"}
             target="_blank"
             rel="noopener noreferrer"
             onClick={() => showToast('Download started', 'success')}
-            className="linear-btn-primary h-9 flex items-center justify-center gap-1.5 px-3 rounded-full font-medium text-[12px] cursor-pointer text-center select-none"
+            className="linear-btn-primary flex-1 min-w-[110px] sm:flex-none h-9 flex items-center justify-center gap-1.5 px-3 rounded-full font-medium text-[12px] cursor-pointer text-center select-none"
           >
             <Download size={14} trigger="parent" />
             <span>Download</span>
           </a>
 
           <button 
-            className={"linear-btn-secondary h-9 flex items-center justify-center gap-1.5 px-3 rounded-full font-medium text-[12px] cursor-pointer " + (video.favorite ? "!border-accent !text-accent" : "")}
+            aria-label={video.favorite ? 'Favorited' : 'Favorite'}
+            title={video.favorite ? 'Favorited' : 'Favorite'}
+            className={"linear-btn-secondary w-9 sm:w-auto h-9 flex items-center justify-center gap-1.5 px-0 sm:px-3 rounded-full font-medium text-[12px] cursor-pointer " + (video.favorite ? "!border-accent !text-accent" : "")}
             onClick={() => {
               onToggleFavorite(video.id);
               showToast(video.favorite ? 'Removed from favorites' : 'Added to favorites', 'success');
             }}
           >
             <Heart size={14} fill={video.favorite ? "currentColor" : "none"} trigger="parent" />
-            <span>{video.favorite ? 'Favorited' : 'Favorite'}</span>
+            <span className="hidden sm:inline">{video.favorite ? 'Favorited' : 'Favorite'}</span>
           </button>
           
           <button 
-            className="linear-btn-secondary h-9 flex items-center justify-center gap-1.5 px-3 rounded-full font-medium text-[12px] cursor-pointer"
+            aria-label="Share"
+            title="Share"
+            className="linear-btn-secondary w-9 sm:w-auto h-9 flex items-center justify-center gap-1.5 px-0 sm:px-3 rounded-full font-medium text-[12px] cursor-pointer"
             onClick={handleShare}
           >
             <Share size={14} trigger="parent" />
-            <span>Share</span>
+            <span className="hidden sm:inline">Share</span>
           </button>
           
           <button 
-            className="linear-btn-secondary h-9 flex items-center justify-center gap-1.5 px-3 rounded-full font-medium text-[12px] cursor-pointer"
+            aria-label="Copy Link"
+            title="Copy Link"
+            className="linear-btn-secondary w-9 sm:w-auto h-9 flex items-center justify-center gap-1.5 px-0 sm:px-3 rounded-full font-medium text-[12px] cursor-pointer"
             onClick={handleCopyLink}
           >
             <Copy size={14} trigger="parent" />
-            <span>Copy Link</span>
+            <span className="hidden sm:inline">Copy Link</span>
           </button>
 
           <button 
-            className="col-span-2 h-9 flex items-center justify-center gap-1.5 px-3 rounded-full border border-rose-500/25 bg-rose-500/10 hover:bg-rose-500/15 font-medium text-[12px] text-rose-400 transition-colors cursor-pointer"
+            aria-label="Delete Video"
+            title="Delete Video"
+            className="w-9 sm:w-auto sm:col-span-2 h-9 flex items-center justify-center gap-1.5 px-0 sm:px-3 rounded-full border border-rose-500/25 bg-rose-500/10 hover:bg-rose-500/15 font-medium text-[12px] text-rose-400 transition-colors cursor-pointer"
             onClick={() => onDeleteVideo && onDeleteVideo(video.id)}
           >
             <Trash size={14} trigger="parent" />
-            <span>Delete Video</span>
+            <span className="hidden sm:inline">Delete Video</span>
           </button>
         </div>
-
-        <p className="text-[13px] text-muted leading-relaxed font-normal">
-          {isHlsActive 
-            ? `Imported from TeraBox URL. High-speed HLS stream proxied via TeraBridge. Original Path: ${video.path || '/'}`
-            : `Imported from TeraBox URL. Direct stream link. Original Path: ${video.path || '/'}`}
-        </p>
 
         <div className="border-t border-custom-border pt-5">
           <div className="font-semibold text-[14px] text-fg mb-3">Up Next</div>
