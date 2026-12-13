@@ -5,24 +5,28 @@ import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import { User, Mail, Shield, CircleCheck, Play, Clock, Heart, Activity, Camera, CircleX } from 'kubai-icons-react/duotone';
 import { api } from '../lib/api';
+import { getInkfolkAvatarUrl, resolveUserAvatar, handleAvatarError } from '../utils/getAvatarUrl';
 
-const PRESET_AVATARS = [
-  { name: 'ice bear', url: 'https://i.pinimg.com/736x/a6/3d/14/a63d14faa4ff5b932100e7625937cf0a.jpg' },
-  { name: 'panda', url: 'https://i.pinimg.com/736x/c3/bd/3e/c3bd3e992aaaba421ba7e8887d4f847d.jpg' },
-  { name: 'grizzly', url: 'https://i.pinimg.com/webp87/736x/4c/f0/c0/4cf0c013275b728119b37a4c39d3f183.webp' },
-  { name: 'zoro', url: 'https://i.pinimg.com/736x/b8/25/56/b82556f1d42b334d7fef7aa60a8e308a.jpg' },
-  { name: 'luffy', url: 'https://i.pinimg.com/736x/11/9d/55/119d55a552d58707573a3972f09964b2.jpg' },
-  { name: 'sanji', url: 'https://i.pinimg.com/736x/16/07/f7/1607f77ab59fd1a5c5df1da2b668c41e.jpg' }
+const getPresetAvatars = (baseSeed) => [
+  { name: 'Ink Classic', url: getInkfolkAvatarUrl(baseSeed, 'ink') },
+  { name: 'Ink Nova', url: getInkfolkAvatarUrl(`${baseSeed}-nova`, 'ink') },
+  { name: 'Ink Echo', url: getInkfolkAvatarUrl(`${baseSeed}-echo`, 'ink') },
+  { name: 'Ink Orbit', url: getInkfolkAvatarUrl(`${baseSeed}-orbit`, 'ink') },
+  { name: 'Ink Pulse', url: getInkfolkAvatarUrl(`${baseSeed}-pulse`, 'ink') },
+  { name: 'Ink Flux', url: getInkfolkAvatarUrl(`${baseSeed}-flux`, 'ink') },
 ];
 
 export default function ProfileView({ videos = [], history = [], currentUser, userProfile, onVideoSelect }) {
   const navigate = useNavigate();
   
+  const defaultSeed = currentUser?.uid || userProfile?.username || currentUser?.email || 'teraplay';
+  const presetAvatars = getPresetAvatars(defaultSeed);
+
   const [profile, setProfile] = useState(() => ({
     username: userProfile?.username || currentUser?.displayName || 'User',
     email: userProfile?.email || currentUser?.email || '',
     tier: userProfile?.tier || 'Premium Pro',
-    avatar: userProfile?.avatar || currentUser?.photoURL || PRESET_AVATARS[0].url
+    avatar: resolveUserAvatar(userProfile?.avatar || currentUser?.photoURL, defaultSeed, 'ink')
   }));
 
   const [username, setUsername] = useState(profile.username);
@@ -34,11 +38,12 @@ export default function ProfileView({ videos = [], history = [], currentUser, us
   // Synchronize local edit states with global userProfile prop when it changes
   useEffect(() => {
     if (userProfile) {
-      setProfile(userProfile);
+      const resolved = resolveUserAvatar(userProfile.avatar, currentUser?.uid || userProfile.username || userProfile.email, 'ink');
+      setProfile({ ...userProfile, avatar: resolved });
       setUsername(userProfile.username || '');
-      setAvatar(userProfile.avatar || '');
+      setAvatar(resolved);
     }
-  }, [userProfile]);
+  }, [userProfile, currentUser]);
 
   useEffect(() => {
     if (showAvatarModal) {
@@ -159,7 +164,12 @@ export default function ProfileView({ videos = [], history = [], currentUser, us
               className="relative w-20 h-20 rounded-full border border-hairline-strong p-0.5 mt-6 mb-4 shrink-0 cursor-pointer overflow-hidden select-none group/avatar"
               title="Click to change profile picture"
             >
-              <img src={avatar || profile.avatar} alt="User Avatar" className="w-full h-full object-cover rounded-full" />
+              <img
+                src={avatar || profile.avatar}
+                alt="User Avatar"
+                onError={(e) => handleAvatarError(e, profile.username)}
+                className="w-full h-full object-cover rounded-full"
+              />
               <div className="absolute inset-0 bg-black/50 rounded-full flex flex-col items-center justify-center opacity-0 group-hover/avatar:opacity-100 transition-opacity duration-150 text-[10px] font-medium text-white pointer-events-none">
                 <Camera size={14} className="mb-0.5" trigger="parent" />
                 <span>Change</span>
@@ -372,7 +382,7 @@ export default function ProfileView({ videos = [], history = [], currentUser, us
             </div>
 
             <div className="grid grid-cols-3 gap-2.5 my-1">
-              {PRESET_AVATARS.map(item => {
+              {presetAvatars.map(item => {
                 const isSelected = avatar === item.url;
                 return (
                   <button
@@ -382,10 +392,15 @@ export default function ProfileView({ videos = [], history = [], currentUser, us
                       setAvatar(item.url);
                       setShowAvatarModal(false);
                     }}
-                    className={`relative aspect-square rounded-lg overflow-hidden border cursor-pointer transition-colors ${isSelected ? 'border-accent ring-2 ring-accent/40' : 'border-custom-border opacity-75 hover:opacity-100'}`}
+                    className={`relative aspect-square rounded-lg overflow-hidden border bg-surface-elevated cursor-pointer transition-colors ${isSelected ? 'border-accent ring-2 ring-accent/40' : 'border-custom-border opacity-80 hover:opacity-100'}`}
                     title={item.name}
                   >
-                    <img src={item.url} alt={item.name} className="w-full h-full object-cover" />
+                    <img
+                      src={item.url}
+                      alt={item.name}
+                      onError={(e) => handleAvatarError(e, profile.username)}
+                      className="w-full h-full object-cover"
+                    />
                     {isSelected && (
                       <div className="absolute inset-0 bg-accent/20 flex items-center justify-center">
                         <CircleCheck size={18} className="text-white" trigger="parent" />

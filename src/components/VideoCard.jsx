@@ -2,6 +2,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { Play, CircleCheck, CirclePlus, Share, Maximize, Trash } from 'kubai-icons-react/duotone';
 import { m, useReducedMotion } from 'motion/react';
 import { EASE_OUT, DURATION, SPRING_PRESS } from '../lib/motion';
+import { resolveUserAvatar, handleAvatarError } from '../utils/getAvatarUrl';
 
 const FALLBACK_THUMBNAIL = 'https://i.ibb.co/wbdZsJ5/x.jpg';
 
@@ -220,8 +221,9 @@ export default function VideoCard({
               {video.uploader && (
                 <>
                   <img 
-                    src={video.uploader.avatar} 
+                    src={resolveUserAvatar(video.uploader.avatar, video.uploader.uid || video.uploader.username, 'ink', 64)} 
                     alt="" 
+                    onError={(e) => handleAvatarError(e, video.uploader.username)}
                     className="w-4 h-4 rounded-full object-cover border border-custom-border/50" 
                   />
                   <span className="text-muted truncate font-medium max-w-[80px]">{video.uploader.username}</span>

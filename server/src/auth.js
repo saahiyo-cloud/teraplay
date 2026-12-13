@@ -52,7 +52,7 @@ export async function createUser({ email, password, displayName }) {
     username: user.displayName,
     email: normalized,
     tier: 'Premium Pro',
-    avatar: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&q=80&w=150',
+    avatar: `https://ink-folk.vercel.app/api/v1/ink/svg?seed=${encodeURIComponent(uid)}&size=256&motion=false`,
     createdAt: user.createdAt,
   };
 

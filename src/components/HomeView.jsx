@@ -4,6 +4,7 @@ import { Link as LinkIcon, ClipboardPaste, Zap, Play, CircleX, User } from 'kuba
 import { AnimatePresence, m } from 'motion/react';
 import { SPRING_LAYOUT } from '../lib/motion';
 import VideoCard from './VideoCard';
+import { resolveUserAvatar, handleAvatarError } from '../utils/getAvatarUrl';
 
 export default function HomeView({ videos, userProfile, onVideoSelect, onFetch, onPreviewImage, onDeleteVideo, onShareVideo, currentUser, settings = { autoFetch: true }, onUpdateSettings }) {
   const [url, setUrl] = useState('');
@@ -109,13 +110,12 @@ export default function HomeView({ videos, userProfile, onVideoSelect, onFetch, 
       <header className="linear-panel p-6 sm:p-8 mb-8 flex flex-col justify-center">
         <div className="flex items-center gap-3 mb-2">
           <div className="w-9 h-9 rounded-full overflow-hidden shrink-0 bg-surface-elevated border border-custom-border">
-            {(userProfile?.avatar || currentUser?.photoURL) ? (
-              <img src={userProfile?.avatar || currentUser?.photoURL} alt="Profile" className="w-full h-full object-cover" />
-            ) : (
-              <div className="w-full h-full flex items-center justify-center text-muted">
-                <User size={18} trigger="parent" />
-              </div>
-            )}
+            <img
+              src={resolveUserAvatar(userProfile?.avatar || currentUser?.photoURL, currentUser?.uid || userProfile?.username || 'teraplay', 'ink')}
+              alt="Profile"
+              onError={(e) => handleAvatarError(e, userProfile?.username || currentUser?.displayName || 'S')}
+              className="w-full h-full object-cover"
+            />
           </div>
           <div>
             <h1 className="text-xl sm:text-[24px] font-semibold text-fg tracking-[-0.02em]">

@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import VideoCard from './VideoCard';
+import { resolveUserAvatar, handleAvatarError } from '../utils/getAvatarUrl';
 import { useNavigate } from 'react-router-dom';
 import { Compass, Search, Filter, Play, CircleCheck, CirclePlus, Share, Sparkles, Maximize, Trash, Heart, Award, User, Monitor } from 'kubai-icons-react/duotone';
 import { m, AnimatePresence } from 'motion/react';
@@ -201,8 +202,13 @@ export default function DiscoverView({ videos = [], discoverVideos = [], onVideo
                   onClick={() => setSelectedCreator(creator.uid)}
                   className={`flex items-center gap-2.5 px-3 py-1.5 rounded-full border snap-start cursor-pointer transition-colors whitespace-nowrap text-left shrink-0 ${isSelected ? 'bg-surface-elevated border-hairline-strong text-fg' : 'bg-surface border-custom-border text-muted hover:border-hairline-strong hover:text-fg'}`}
                 >
-                  {creator.avatar ? (
-                    <img src={creator.avatar} alt="" className="w-5 h-5 rounded-full object-cover shrink-0" />
+                  {creator.avatar || creator.uid !== 'all' ? (
+                    <img
+                      src={resolveUserAvatar(creator.avatar, creator.uid || creator.username, 'ink', 64)}
+                      alt=""
+                      onError={(e) => handleAvatarError(e, creator.username)}
+                      className="w-5 h-5 rounded-full object-cover shrink-0"
+                    />
                   ) : (
                     <div className={`w-5 h-5 rounded-full bg-surface-3 flex items-center justify-center text-[10px] font-medium ${isSelected ? 'text-accent' : 'text-muted'}`}>
                       All
